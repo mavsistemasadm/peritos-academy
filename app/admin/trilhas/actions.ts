@@ -63,6 +63,7 @@ export async function atualizarTrilha(id: string, formData: FormData): Promise<R
       nome,
       descricao: (formData.get('descricao') as string)?.trim() || null,
       principal: formData.get('principal') === 'on',
+      emite_certificado: formData.get('emite_certificado') === 'on',
       horas: horasRaw ? Number(horasRaw) : null,
       alunos: alunosRaw ? Number(alunosRaw) : null,
     })

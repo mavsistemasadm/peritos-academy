@@ -179,7 +179,8 @@ export default function AdminCursoEditorContent({ curso, modulos }: { curso: Cur
                 Emite certificado
               </label>
               <label>Carga horária (h)
-                <input name="carga_horas" type="number" step="0.5" min="0" defaultValue={curso.cargaHoras ?? ''} />
+                <input name="carga_horas" type="number" step="0.5" min="0" defaultValue={curso.cargaHoras ?? ''}
+                  placeholder="automática" title="Vazio: o certificado usa o tempo de vídeo × 2, arredondado para cima" />
               </label>
             </div>
             {/* ══════════════════════════════════════════════════

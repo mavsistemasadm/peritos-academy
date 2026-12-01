@@ -67,6 +67,9 @@ export type DadosPerfil = {
   mostrar_tel: boolean
   mostrar_email: boolean
   perfil_publico: boolean
+  /** Só para o certificado; nunca aparece no perfil público. */
+  cpf: string | null
+  crc: string | null
   /** Selo de Excelência (Formação Pericial concluída); null = ainda não. */
   seloExcelenciaEm: string | null
   sons_conquista: boolean
@@ -142,13 +145,16 @@ export async function carregarPerfil(): Promise<DadosPerfil | null> {
     { data: extratoJanela },
     { data: gatilhos },
     { data: progressoAulas },
+    { data: documentos },
   ] = await Promise.all([
     supabase.from('perfis').select('*').eq('id', uid).single(),
     supabase.from('perfil_insignias').select('*').order('ordem'),
     // ⚠️ filtro por usuário é obrigatório: as policies cert_publico deixam
     // qualquer um ler certificado emitido (verificação pública), então sem o
     // .eq a pessoa via os 243 certificados da plataforma inteira no perfil.
-    supabase.from('certificados').select('*').eq('usuario_id', uid).not('numero', 'is', null).order('emitido_em', { ascending: false }),
+    // carga_efetiva: campo calculado (a do certificado, senão a do curso ou da
+    // trilha agora). Ver 20261201_certificado_crc_e_trilhas.sql.
+    supabase.from('certificados').select('*, carga_efetiva').eq('usuario_id', uid).not('numero', 'is', null).order('emitido_em', { ascending: false }),
     supabase.from('aula_anotacoes').select('id', { count: 'exact', head: true }),
     supabase.from('email_preferencias').select('receber_emails').eq('usuario_id', uid).maybeSingle(),
     supabase.from('gamificacao_niveis').select('ordem, nome, pontos_minimos').order('ordem'),
@@ -164,6 +170,8 @@ export async function carregarPerfil(): Promise<DadosPerfil | null> {
       .eq('usuario_id', uid).gte('criado_em', inicioJanela.toISOString()).order('criado_em', { ascending: false }),
     supabase.from('gamificacao_gatilhos').select('codigo, descricao'),
     supabase.from('aula_progresso').select('concluida_em, aulas(duracao_seg)').eq('usuario_id', uid).eq('concluida', true),
+    // CPF e CRC do certificado: tabela à parte, só o dono lê (perfis é legível por todo logado)
+    supabase.from('perfil_documentos').select('cpf, crc').eq('usuario_id', uid).maybeSingle(),
   ])
   if (!perfil) return null
 
@@ -277,6 +285,8 @@ export async function carregarPerfil(): Promise<DadosPerfil | null> {
     mostrar_tel: perfil.mostrar_tel ?? false,
     mostrar_email: perfil.mostrar_email ?? false,
     perfil_publico: perfil.perfil_publico ?? true,
+    cpf: documentos?.cpf ?? null,
+    crc: documentos?.crc ?? null,
     seloExcelenciaEm: perfil.selo_excelencia_em ?? null,
     sons_conquista: perfil.sons_conquista ?? true,
     receberEmails: emailPref?.receber_emails ?? true,
@@ -308,7 +318,7 @@ export async function carregarPerfil(): Promise<DadosPerfil | null> {
     certificados: (certsRaw ?? []).map((c: any) => ({
       numero: c.numero, curso_titulo: c.curso_titulo, curso_slug: c.curso_slug,
       emitido: c.emitido_em != null, emitido_rotulo: c.emitido_rotulo,
-      nota: c.nota, carga_horas: c.carga_horas,
+      nota: c.nota, carga_horas: c.carga_efetiva == null ? null : Number(c.carga_efetiva),
       progresso_pct: c.progresso_pct, faltam_txt: c.faltam_txt,
     })),
     atividades,

@@ -268,6 +268,17 @@ export default function PerfilContent({ dados, nav }: { dados: DadosPerfil; nav:
                     <label>Telefone</label>
                     <input name="telefone" defaultValue={d.telefone ?? ''} placeholder="(48) 99999-0000" />
                   </div>
+                  <div className="pe-campo">
+                    <label>CPF</label>
+                    <input name="cpf" inputMode="numeric" defaultValue={d.cpf ? d.cpf.replace(/^(\d{3})(\d{3})(\d{3})(\d{2})$/, '$1.$2.$3-$4') : ''} placeholder="000.000.000-00" maxLength={14} />
+                  </div>
+                  <div className="pe-campo">
+                    <label>Registro no CRC (opcional)</label>
+                    <input name="crc" defaultValue={d.crc ?? ''} placeholder="SC-012345/O" maxLength={40} />
+                  </div>
+                  <p className="pe-nota pe-full">
+                    CPF e CRC aparecem só nos seus certificados, para o CRC validar os pontos de educação continuada. Nunca no perfil público.
+                  </p>
                 </div>
                 <div className="pe-toggles">
                   <label className="pe-toggle">

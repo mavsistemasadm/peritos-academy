@@ -1,0 +1,17 @@
+-- 20261201_certificado_so_de_trilha.sql
+--
+-- Decisão do dono em 01/12/2026: curso não emite mais certificado próprio.
+-- Certificado só existe para TRILHA COMPLETA, e só nas quatro com
+-- `trilhas.emite_certificado` (Formação de Alta Performance, Trabalhista,
+-- Bancária e Previdenciária). Os 78 cursos estavam com emissão ligada.
+--
+-- Os certificados de curso JÁ EMITIDOS ficam: estão nas mãos dos alunos, e a
+-- verificação pública de cada um continua respondendo "válido".
+--
+-- Nada mais precisa mudar: emitir_certificado_interno já retorna antes quando
+-- emite_certificado é falso, e o email de certificado de curso (trigger
+-- gam_trg_certificados) só sai com ele ligado. Ligar um curso de novo no
+-- admin ("Emite certificado") volta a emitir para quem concluir dali em diante.
+--
+-- Para desfazer tudo: update public.cursos set emite_certificado = true;
+update public.cursos set emite_certificado = false where emite_certificado;

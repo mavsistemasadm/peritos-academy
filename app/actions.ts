@@ -46,6 +46,8 @@ export type DadosComemoracaoSelo = {
   aulas: number
   horas: number
   perfilPublicoUrl: string | null
+  /** Certificado da trilha principal (emitido antes do selo, na mesma conclusão). */
+  certificadoNumero: string | null
 }
 
 export async function abrirComemoracaoSelo(): Promise<DadosComemoracaoSelo | null> {
@@ -53,9 +55,11 @@ export async function abrirComemoracaoSelo(): Promise<DadosComemoracaoSelo | nul
   const { data: auth } = await supabase.auth.getUser()
   if (!auth?.user) return null
 
-  const [{ data: perfil }, { data: numeros }] = await Promise.all([
+  const [{ data: perfil }, { data: numeros }, { data: cert }] = await Promise.all([
     supabase.from('perfis').select('nome, slug, perfil_publico, selo_excelencia_em').eq('id', auth.user.id).maybeSingle(),
     supabase.rpc('formacao_numeros'),
+    supabase.from('certificados').select('numero, trilhas!inner(principal)')
+      .eq('usuario_id', auth.user.id).eq('trilhas.principal', true).not('numero', 'is', null).limit(1).maybeSingle(),
   ])
   if (!perfil?.selo_excelencia_em) return null
 
@@ -68,5 +72,6 @@ export async function abrirComemoracaoSelo(): Promise<DadosComemoracaoSelo | nul
     aulas: n.aulas ?? 0,
     horas: n.horas ?? 0,
     perfilPublicoUrl: perfilPublicoUrl(perfil.slug, perfil.perfil_publico),
+    certificadoNumero: (cert as { numero?: string } | null)?.numero ?? null,
   }
 }

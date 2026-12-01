@@ -205,15 +205,17 @@ export const CAPITULOS: CapituloGuia[] = [
     titulo: 'Certificados',
     secoes: [
       {
-        titulo: 'Quais cursos emitem certificado',
+        titulo: 'O certificado é da trilha completa',
         paragrafos: [
-          'Cursos marcados com Emite certificado geram um certificado digital automaticamente assim que você conclui 100% das aulas e é aprovado em todas as avaliações do curso.',
+          'O certificado é emitido quando você conclui uma trilha inteira: Formação Pericial de Alta Performance, Cálculos Trabalhistas, Perito Bancário ou Cálculos Previdenciários. Concluir a trilha é terminar todos os cursos obrigatórios dela, com 100% das aulas e aprovação em todas as avaliações.',
+          'Alguns cursos também emitem certificado próprio: os cursos credenciados no CFC (bancários, tributários e PASEP) e o PJe-Calc e Liquidação de Sentença.',
+          'Na frente vão seu nome, CPF, registro no CRC, período e carga horária. No verso, o conteúdo programático com os cursos e as horas de cada um, que é o que o CRC confere para validar pontos de educação continuada. Preencha CPF e CRC em Editar perfil para eles saírem no certificado.',
         ],
       },
       {
         titulo: 'Como emitir e onde encontrar',
         paragrafos: [
-          'A emissão é automática, não precisa pedir nada. Seus certificados ficam na aba Certificados do seu perfil, com número, nota final e carga horária, e um botão para copiar o link de verificação.',
+          'A emissão é automática, não precisa pedir nada. Seus certificados ficam na aba Certificados do seu perfil, com número e carga horária, um botão para baixar o PDF e outro para copiar o link de verificação.',
         ],
       },
     ],

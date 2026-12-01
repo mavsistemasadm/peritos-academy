@@ -99,6 +99,10 @@ export default function AdminTrilhaEditorContent({ trilha, etapas, cursos }: {
               <input type="checkbox" name="principal" defaultChecked={trilha.principal ?? false} />
               Trilha principal
             </label>
+            <label className="pnl-checkbox-linha">
+              <input type="checkbox" name="emite_certificado" defaultChecked={trilha.emiteCertificado} />
+              Emite certificado de trilha (cursos obrigatórios no verso, com a carga de cada um)
+            </label>
           </div>
           <button type="submit" className="pnl-btn-primario" disabled={pendente}>{pendente ? 'Salvando...' : 'Salvar dados gerais'}</button>
         </form>

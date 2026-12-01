@@ -4055,6 +4055,7 @@ body.teatro .trilho-aulas{display:none}
 .pagina-perfil .pe-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--s-3)}
 @media(max-width:640px){.pagina-perfil .pe-grid{grid-template-columns:1fr}}
 .pagina-perfil .pe-full{grid-column:1/-1}
+.pagina-perfil .pe-nota{margin:-4px 0 0;font-size:12.5px;line-height:1.5;color:var(--cinza)}
 .pagina-perfil .pe-campo{display:flex;flex-direction:column;gap:4px}
 .pagina-perfil .pe-campo label{font-size:11px;font-weight:650;letter-spacing:.1em;text-transform:uppercase;color:var(--cinza)}
 .pagina-perfil .pe-campo input,.pagina-perfil .pe-campo textarea{font:inherit;font-size:14px;color:var(--creme);background:rgba(255,255,255,.04);border:1px solid var(--linha);border-radius:10px;padding:10px 14px;outline:none;transition:border-color .2s}
@@ -5351,6 +5352,33 @@ body.teatro .trilho-aulas{display:none}
 }
 .ct-nivel-xp{font-size:16px;font-weight:650;color:var(--dourado)}
 .ct-nivel-dica{margin-top:22px;font-size:12.5px;color:var(--cinza)}
+
+/* ---------- trilha concluída: tela cheia com o certificado ---------- */
+.ct-trilha{background:radial-gradient(circle at 50% 40%,rgba(32,217,166,.16),rgba(4,6,5,.95) 65%)}
+.ct-trilha .ct-particulas span{background:var(--verde)}
+.ct-trilha .ct-particulas span:nth-child(3n){background:var(--lima)}
+.ct-trilha .ct-particulas span:nth-child(3n+1){background:var(--ciano)}
+.ct-trilha-cartao{position:relative;cursor:default;width:100%;max-width:520px;padding:40px 32px 30px;border-radius:24px;
+  border:1px solid rgba(32,217,166,.28);background:linear-gradient(160deg,rgba(32,217,166,.09),#0B0F0D 60%);
+  box-shadow:0 30px 90px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;gap:8px;
+  animation:ct-trilha-entra .6s var(--suave)}
+@keyframes ct-trilha-entra{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+.ct-trilha-fechar{position:absolute;top:12px;right:14px;width:34px;height:34px;border-radius:50%;border:0;
+  background:transparent;color:var(--cinza);font-size:24px;line-height:1;cursor:pointer}
+.ct-trilha-fechar:hover{color:var(--creme);background:rgba(241,242,223,.06)}
+.ct-trilha-emblema{display:flex;margin-bottom:8px;animation:ct-trilha-carimbo .9s .25s var(--suave) both}
+@keyframes ct-trilha-carimbo{0%{opacity:0;transform:scale(1.6) rotate(-8deg)}60%{opacity:1;transform:scale(.94) rotate(2deg)}100%{transform:none}}
+.ct-trilha-nome{margin:0;font-size:clamp(24px,4.4vw,32px);font-weight:750;letter-spacing:-.02em;line-height:1.15;color:var(--creme)}
+.ct-trilha-texto{margin:6px 0 0;font-size:15px;line-height:1.55;color:var(--cinza-claro)}
+.ct-trilha-texto b{color:var(--creme)}
+.ct-trilha-acoes{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.ct-trilha-btn{display:inline-flex;align-items:center;padding:12px 20px;border-radius:var(--r-pill,999px);font-size:14px;font-weight:650;
+  text-decoration:none;color:var(--creme);border:1px solid rgba(241,242,223,.22)}
+.ct-trilha-btn:hover{border-color:rgba(241,242,223,.45)}
+.ct-trilha-btn-primario{color:#062019;background:var(--verde);border-color:var(--verde)}
+.ct-trilha-btn-primario:hover{filter:brightness(1.08)}
+.ct-trilha-numero{margin-top:10px;font-size:12px;color:var(--cinza)}
+@media (prefers-reduced-motion:reduce){.ct-trilha-cartao,.ct-trilha-emblema{animation:none}}
 
 @media (max-width:520px){
   .ct-toast{right:12px;left:12px;max-width:none}
@@ -7041,6 +7069,8 @@ body:has(.pagina-anamnese) .rodape-global{display:none}
 .comemoracao-selo .go .frase{animation:sobeSelo .8s ease 3.15s both}
 .comemoracao-selo .go .nums{animation:sobeSelo .8s ease 3.4s both}
 .comemoracao-selo .go .bts{animation:sobeSelo .8s ease 3.7s both}
+.comemoracao-selo .cert{display:inline-block;margin-top:16px;font-size:14px;font-weight:650;color:#DDF784;text-decoration:underline;text-underline-offset:4px;opacity:0}
+.comemoracao-selo .go .cert{animation:sobeSelo .8s ease 3.95s both}
 .comemoracao-selo .fechar{position:absolute;top:16px;right:16px;z-index:2;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(241,242,223,.08);color:#F1F2DF;border:1px solid rgba(241,242,223,.18);cursor:pointer;backdrop-filter:blur(8px)}
 .comemoracao-selo .fechar:hover{background:rgba(241,242,223,.16)}
 @keyframes entraSelo{from{opacity:0}to{opacity:1}}
@@ -7184,6 +7214,7 @@ body:has(.pagina-anamnese) .rodape-global{display:none}
 .pagina-certificado .pc-rotulo{margin:0;font-size:14px;color:var(--cinza,#989E99)}
 .pagina-certificado .pc-nome{margin:22px 0 6px;font-size:clamp(22px,4vw,28px);font-weight:700;letter-spacing:-.02em;line-height:1.15}
 .pagina-certificado .pc-curso{margin:0 0 24px;font-size:16px;font-weight:400;line-height:1.4;color:var(--cinza-claro,#B9BFB8)}
+.pagina-certificado .pc-capacitadora{margin:-8px 0 24px;font-size:12px;line-height:1.5;color:var(--cinza,#989E99)}
 .pagina-certificado .pc-dados{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:1px;margin:0 0 28px;
   border:1px solid var(--linha-suave,rgba(241,242,223,.08));border-radius:14px;overflow:hidden;background:var(--linha-suave,rgba(241,242,223,.08))}
 .pagina-certificado .pc-dados div{padding:14px 12px;background:var(--carvao,#070908)}

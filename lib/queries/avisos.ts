@@ -19,7 +19,7 @@ export type Novidade = {
 export type TipoNotificacao =
   | 'comunidade' | 'evento' | 'jornada' | 'geral'
   // celebrações (também viram toast, ver ConquistaToast.tsx)
-  | 'nivel_up' | 'curso_concluido' | 'avaliacao_aprovada' | 'streak' | 'primeira_aula' | 'selo_excelencia'
+  | 'nivel_up' | 'curso_concluido' | 'avaliacao_aprovada' | 'streak' | 'primeira_aula' | 'selo_excelencia' | 'trilha_concluida'
   // sino-only
   | 'modulo_concluido' | 'desafio_entrega' | 'certificado_disponivel'
   | 'comunidade_resposta' | 'comunidade_melhor_resposta' | 'duvida_respondida'

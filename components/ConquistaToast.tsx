@@ -23,7 +23,7 @@ import { Trofeu, Certificado, FogoStreak, XP, SeloNivel } from '@/components/Emb
 import ComemoracaoSelo from '@/components/ComemoracaoSelo'
 
 const PRIORIDADE: Record<string, number> = {
-  selo_excelencia: -1, nivel_up: 0, curso_concluido: 1, avaliacao_aprovada: 2, streak: 3, primeira_aula: 4,
+  selo_excelencia: -1, trilha_concluida: -0.5, nivel_up: 0, curso_concluido: 1, avaliacao_aprovada: 2, streak: 3, primeira_aula: 4,
 }
 
 const NIVEL_IMG: Record<number, string> = {
@@ -92,6 +92,16 @@ export default function ConquistaToast({ logado, sonsConquista, seloPendente = f
     filaRef.current.sort((a, b) => (PRIORIDADE[a.tipo] ?? 99) - (PRIORIDADE[b.tipo] ?? 99))
     const proxima = filaRef.current.shift()
     if (!proxima) return
+
+    // Trilha concluída: tela cheia com o certificado. Não fecha sozinha (a
+    // pessoa precisa de tempo para clicar em baixar), fecha no X, no fundo ou no ESC.
+    if (proxima.tipo === 'trilha_concluida') {
+      emAndamentoRef.current = true
+      setAtual(proxima)
+      setSaindo(false)
+      if (sonsRef.current) tocarSom('nivel_up')
+      return
+    }
 
     if (proxima.tipo === 'selo_excelencia') {
       if (seloAbertoRef.current) { avancar(); return }
@@ -197,6 +207,10 @@ export default function ConquistaToast({ logado, sonsConquista, seloPendente = f
     )
   }
 
+  if (atual.tipo === 'trilha_concluida') {
+    return <ComemoracaoTrilha n={atual} saindo={saindo} onFechar={fecharAtual} />
+  }
+
   if (atual.tipo === 'nivel_up') {
     return (
       <>
@@ -248,6 +262,50 @@ function ToastNivel({ n, saindo, onFechar }: { n: Notificacao; saindo: boolean; 
       <h2 className="ct-nivel-nome">{nome}</h2>
       {xpTotal !== undefined && <p className="ct-nivel-xp num">{xpTotal.toLocaleString('pt-BR')} XP</p>}
       <p className="ct-nivel-dica">Toque em qualquer lugar pra continuar</p>
+    </div>
+  )
+}
+
+function ComemoracaoTrilha({ n, saindo, onFechar }: { n: Notificacao; saindo: boolean; onFechar: () => void }) {
+  const nome = str(n.dados?.trilha_nome) ?? n.destaque ?? ''
+  const numero = str(n.dados?.numero)
+  const cargaBruta = n.dados?.carga_horas
+  const carga = typeof cargaBruta === 'number' ? cargaBruta : typeof cargaBruta === 'string' ? Number(cargaBruta) : undefined
+
+  useEffect(() => {
+    const aoTeclar = (e: KeyboardEvent) => { if (e.key === 'Escape') onFechar() }
+    window.addEventListener('keydown', aoTeclar)
+    return () => window.removeEventListener('keydown', aoTeclar)
+  }, [onFechar])
+
+  return (
+    <div
+      className={`conquista-toast ct-overlay ct-trilha${saindo ? ' ct-saindo' : ''}`}
+      role="dialog" aria-modal="true" aria-label={`Você concluiu a trilha ${nome}`}
+      onClick={onFechar}
+    >
+      <div className="ct-particulas" aria-hidden="true">
+        {Array.from({ length: 30 }).map((_, i) => (
+          <span key={i} style={{ left: `${(i * 37) % 100}%`, animationDelay: `${(i % 10) * 0.16}s` }} />
+        ))}
+      </div>
+      <div className="ct-trilha-cartao" onClick={e => e.stopPropagation()}>
+        <button className="ct-trilha-fechar" onClick={onFechar} aria-label="Fechar">×</button>
+        <span className="ct-trilha-emblema"><Certificado size={84} /></span>
+        <p className="ct-nivel-rotulo">Trilha concluída</p>
+        <h2 className="ct-trilha-nome">{nome}</h2>
+        <p className="ct-trilha-texto">
+          Você terminou todos os cursos da trilha. O certificado já está emitido, com o conteúdo programático no verso
+          {carga ? <>, <b className="num">{carga.toLocaleString('pt-BR')} horas</b></> : null}.
+        </p>
+        {numero && (
+          <div className="ct-trilha-acoes">
+            <a className="ct-trilha-btn ct-trilha-btn-primario" href={`/certificado/${numero}/pdf`} download>Baixar certificado</a>
+            <a className="ct-trilha-btn" href={`/certificado/${numero}`}>Ver certificado</a>
+          </div>
+        )}
+        {numero && <p className="ct-trilha-numero num">Certificado nº {numero}</p>}
+      </div>
     </div>
   )
 }

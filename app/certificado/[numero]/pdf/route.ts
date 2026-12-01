@@ -1,10 +1,12 @@
 // app/certificado/[numero]/pdf/route.ts
-// O arquivo do certificado: uma página A4 deitada com a arte de
-// lib/certificados/arte.tsx ocupando tudo. Público como a página de
-// verificação: quem tem o número tem o certificado.
+// O arquivo do certificado: duas páginas A4 deitadas, frente e verso (o
+// conteúdo programático que o CRC pede), com a arte de lib/certificados/arte.tsx
+// ocupando tudo. Público como a página de verificação: quem tem o número tem o
+// certificado. O CPF sai inteiro só quando quem baixa é o próprio aluno;
+// para os outros, mascarado como na verificação.
 import { PDFDocument, PDFString } from 'pdf-lib'
-import { carregarCertificadoPublico } from '@/lib/queries/certificado-publico'
-import { gerarArteCertificado, ARTE_LARGURA, ARTE_ALTURA } from '@/lib/certificados/arte'
+import { carregarCertificadoPublico, comCpfDoDono } from '@/lib/queries/certificado-publico'
+import { gerarFacesCertificado, ARTE_LARGURA, ARTE_ALTURA } from '@/lib/certificados/arte'
 import { SITE_URL } from '@/lib/site'
 
 export const dynamic = 'force-dynamic'
@@ -16,12 +18,13 @@ const H = 595
 
 export async function GET(request: Request, { params }: { params: Promise<{ numero: string }> }) {
   const { numero } = await params
-  const c = await carregarCertificadoPublico(numero)
-  if (!c) return new Response('Certificado não encontrado.', { status: 404 })
+  const publico = await carregarCertificadoPublico(numero)
+  if (!publico) return new Response('Certificado não encontrado.', { status: 404 })
+  const c = await comCpfDoDono(publico)
 
-  let png: ArrayBuffer
+  let frente: ArrayBuffer, verso: ArrayBuffer
   try {
-    png = await gerarArteCertificado(c, request.url)
+    ;[frente, verso] = await gerarFacesCertificado(c, request.url)
   } catch (e) {
     console.error('[certificado/pdf] arte falhou:', e)
     return new Response('Não foi possível gerar o certificado agora. Tente de novo em instantes.', { status: 503 })
@@ -34,8 +37,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ nume
   pdf.setCreator('Peritos Academy')
 
   const page = pdf.addPage([W, H])
-  const imagem = await pdf.embedPng(png)
-  page.drawImage(imagem, { x: 0, y: 0, width: W, height: H })
+  page.drawImage(await pdf.embedPng(frente), { x: 0, y: 0, width: W, height: H })
 
   // O "verifique em ..." do canto superior direito fica clicável.
   // Coordenadas da arte (1123 × 794, origem no topo) convertidas para pontos.
@@ -47,6 +49,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ nume
     A: { Type: 'Action', S: 'URI', URI: PDFString.of(`${SITE_URL}/certificado/${c.numero}`) },
   }))
   page.node.addAnnot(link)
+
+  const paginaVerso = pdf.addPage([W, H])
+  paginaVerso.drawImage(await pdf.embedPng(verso), { x: 0, y: 0, width: W, height: H })
 
   const bytes = await pdf.save()
   return new Response(Buffer.from(bytes), {

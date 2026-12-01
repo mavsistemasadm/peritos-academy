@@ -8,7 +8,9 @@
 import { notFound } from 'next/navigation'
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { carregarCertificadoPublico } from '@/lib/queries/certificado-publico'
+import { carregarCertificadoPublico, formatarHoras } from '@/lib/queries/certificado-publico'
+import { periodoDoCertificado } from '@/lib/certificados/arte'
+import { linhaCapacitadora } from '@/lib/certificados/capacitadora'
 import { IconeCheck, IconeDownload } from '@/components/Icones'
 import { SITE_URL } from '@/lib/site'
 
@@ -28,16 +30,22 @@ export default async function PaginaCertificado({ params }: { params: Promise<{ 
         <span className="pc-valido"><IconeCheck size={14} strokeWidth={2.4} /> Certificado válido</span>
 
         <h1 className="pc-nome">{c.nome}</h1>
-        <h2 className="pc-curso">{c.cursoTitulo}</h2>
+        <h2 className="pc-curso">{c.tipo === 'trilha' ? `Trilha ${c.cursoTitulo}` : c.cursoTitulo}</h2>
 
         <dl className="pc-dados">
           <div><dt>Número</dt><dd className="num">{c.numero}</dd></div>
           <div><dt>Concluído em</dt><dd>{c.emitidoRotulo}</dd></div>
-          {c.cargaHoras && <div><dt>Carga horária</dt><dd className="num">{c.cargaHoras}h</dd></div>}
+          <div><dt>Período</dt><dd className="num">{periodoDoCertificado(c)}</dd></div>
+          {c.cargaHoras && <div><dt>Carga horária</dt><dd className="num">{formatarHoras(c.cargaHoras)}h</dd></div>}
+          {c.cpf && <div><dt>CPF</dt><dd className="num">{c.cpf}</dd></div>}
+          {c.crc && <div><dt>CRC</dt><dd className="num">{c.crc}</dd></div>}
+          {c.codigoCfc && <div><dt>Código no CFC</dt><dd className="num">{c.codigoCfc}</dd></div>}
           {c.nota != null && (
             <div><dt>Nota final</dt><dd className="num">{c.nota.toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</dd></div>
           )}
         </dl>
+
+        <p className="pc-capacitadora">{linhaCapacitadora()}</p>
 
         <div className="pc-acoes">
           <a className="pc-btn" href={`/certificado/${c.numero}/pdf`} download>
@@ -48,6 +56,11 @@ export default async function PaginaCertificado({ params }: { params: Promise<{ 
           )}
         </div>
       </div>
+
+      {/* O verso: o conteúdo programático que o CRC confere. */}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img className="pc-arte" src={`/certificado/${c.numero}/imagem?lado=verso`} width={1123} height={794}
+        alt={`Conteúdo programático: ${c.conteudo.map(i => i.titulo).join('; ')}`} />
     </main>
   )
 }

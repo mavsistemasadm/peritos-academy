@@ -170,6 +170,11 @@ export default function ComemoracaoSelo({ som, onFechar }: { som: boolean; onFec
               ? <a className="bt s" href={linkedin} target="_blank" rel="noopener noreferrer">Compartilhar no LinkedIn</a>
               : <a className="bt s" href="/perfil#selo-excelencia" onClick={() => pararFanfarraSelo()}>Torne seu perfil público para compartilhar no LinkedIn</a>}
           </div>
+          {dados.certificadoNumero && (
+            <a className="cert" href={`/certificado/${dados.certificadoNumero}/pdf`} download onClick={() => pararFanfarraSelo()}>
+              Baixar o certificado da Formação
+            </a>
+          )}
         </div>
       </div>
       <button ref={fecharRef} type="button" className="fechar" onClick={fechar} aria-label="Fechar comemoração">

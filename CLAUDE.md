@@ -240,7 +240,7 @@ suspeitar disso antes de procurar bug de dado.
 - Envia contexto do caso/questão pra IA gerar feedback personalizado; fallback pro parecer estático
 
 ## Certificados
-- Cursos têm `emite_certificado` (bool) e `carga_horas` (numeric, preenchível no admin)
+- Cursos têm `emite_certificado` (bool) e `carga_horas` (numeric, preenchível no admin). ⚠️ Desde 01/12/2026 só 11 cursos emitem (10 credenciados + PJe-Calc); o resto do certificado é por trilha, ver "Certificado é da trilha"
 - Emissão automática: checagem via RPC `gam_curso_completo(usuario, curso)` (100% `aula_progresso.concluida=true` + todas `avaliacoes` do curso com `avaliacao_tentativas.aprovado=true`) — mesma função usada pelo motor de gamificação, ver seção Gamificação
 - Número via RPC `nextval_certificado()` (sequência `seq_certificado_numero`), formato `PA-{ano}-{5dígitos}`
 - Constraint `uq_cert_usuario_curso unique(usuario_id, curso_id)`
@@ -1141,6 +1141,51 @@ descartada. Constantes em `lib/selo/index.ts`. O som é o único **arquivo** de
 conquista: `public/sons/selo-excelencia.mp3`, "Grand brass fanfare" da Mixkit
 (sfx 631), licença Mixkit Free Sound Effects, uso comercial sem atribuição.
 Toca por `lib/sons/selo.ts` (respeita `sons_conquista`, falha calada).
+
+## Certificado é da trilha, com credenciamento do CFC — 2026-12-01
+
+**Regra permanente.** Curso **não** emite certificado próprio. Certificado
+existe para **trilha completa** (`trilhas.emite_certificado`: Formação de Alta
+Performance, Trabalhista, Bancária e Previdenciária) e para os **cursos
+credenciados no CFC que o dono manteve**: os 6 bancários credenciados, os 3 de
+tributários e o PASEP, mais o **PJe-Calc** (vendido avulso com promessa de
+certificado; não é credenciado). `cursos.emite_certificado = true` só nesses 11.
+Decisão do dono em 01/12/2026. Os certificados de curso emitidos antes ficam
+válidos. Desligar/ligar um curso é o toggle "Emite certificado" do admin.
+
+O motivo é o CRC: o contador lança pontos de EPC com o certificado, e o CRC
+confere **nome, código e carga contra o credenciamento**. A MH Cálculos
+Assessoria Ltda. (CNPJ 97.534.785/0001-14, cadastro no CFC **SC-00050**) é a
+capacitadora; os dados moram em `lib/certificados/capacitadora.ts` e mais em
+lugar nenhum. 13 credenciamentos, gravados em `codigo_cfc`/`titulo_cfc`/
+`pontos_cfc` de `trilhas` (3: SC-03147, 03148, 03155) e `cursos` (10).
+SC-03149 e SC-03153 foram casados com curso pelo conteúdo (os títulos da
+plataforma são outros) e **confirmados pelo dono** em 01/12/2026.
+
+- **Carga horária** (`curso_carga_horas`, `trilha_carga_horas`, campo calculado
+  `carga_efetiva`): pontos do CFC > digitada no admin > vídeo × 2 arredondado
+  para cima (decisão do dono). Lida na hora. ⚠️ Certificado de 26h para curso
+  credenciado com 40 pontos é devolvido pelo CRC: credenciado manda.
+- **Duas faces** (`lib/certificados/arte.tsx`, PDF com 2 páginas): frente com
+  nome, CPF/CRC, título credenciado, período (1ª aula concluída → conclusão),
+  EAD, carga, código CFC, nota (só curso), capacitadora; verso com o conteúdo
+  programático (curso: módulos; trilha: cursos, e na Bancária o código de cada
+  um). `repartirCarga` reparte em meias horas pelo maior resto, com piso de
+  0,5h por módulo, para **a soma do verso bater com a frente**.
+- **CPF e CRC** em `perfil_documentos`, só o dono lê. ⚠️ Nunca em `perfis`:
+  `perfis` é legível por qualquer conta logada. A verificação pública e a
+  imagem mostram o CPF mascarado; o PDF mostra inteiro **só para o dono logado**
+  (`comCpfDoDono`). CPF validado pelos dígitos em `salvarPerfil`.
+- **Emissão da trilha**: `emitir_certificado_trilha_interno`, chamada por
+  `gam_verificar_progresso_curso` quando uma etapa fecha. Notifica
+  `trilha_concluida` (celebração de tela cheia com Baixar/Ver certificado,
+  `ComemoracaoTrilha` no ConquistaToast). A principal **não** ganha essa: ela
+  já abre o Selo, que ganhou o link do certificado. Sino `certificado_disponivel`
+  para todas. `trilha_nome_curto` evita "a trilha Trilha de...".
+- **O cérebro do suporte (Opera, `agent_suporte_projetos` chave `academy`)
+  foi reescrito junto**: seção de certificado, "O QUE CONSTA NO CERTIFICADO",
+  e a PONTUAÇÃO NO CRC. Mudou a regra aqui, muda lá, e a Central de Ajuda do
+  Nexus (`lib/ajuda/conteudo/academy.ts`).
 
 ## Tabelas principais
 - `perfis` (usuário: nome, slug, bio, cidade, estado, telefone, email_publico, mostrar_tel, mostrar_email, perfil_publico, foto_url, xp, nivel, moedas, titulo, `status` ativo/suspenso/banido — ver seção Usuários; `tour_visto_em` timestamptz nullable — ver seção Tour guiado; `migrado_de`/`migrado_em`/`boas_vindas_migrado_em` — aluno importado em lote, ver seção Migração de alunos da Ensinio)

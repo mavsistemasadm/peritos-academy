@@ -22,6 +22,13 @@ export async function salvarPerfil(formData: FormData) {
 
   if (!nome || nome.length < 3) return { ok: false as const, erro: 'Nome precisa ter pelo menos 3 caracteres.' }
 
+  // CPF e CRC vão para o certificado (o CRC pede os dois para validar pontos
+  // de EPC). Ficam em perfil_documentos, que só o dono lê.
+  const cpf = ((formData.get('cpf') as string) ?? '').replace(/\D/g, '') || null
+  const crc = ((formData.get('crc') as string) ?? '').trim().toUpperCase() || null
+  if (cpf && !cpfValido(cpf)) return { ok: false as const, erro: 'Esse CPF não confere. Revise os números.' }
+  if (crc && (crc.length < 3 || crc.length > 40)) return { ok: false as const, erro: 'Registro no CRC inválido.' }
+
   // \u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550\u2550
   // O SLUG PRECISA SER \u00daNICO, E ANTES N\u00c3O ERA.
   //
@@ -65,6 +72,11 @@ export async function salvarPerfil(formData: FormData) {
     .eq('id', auth.user.id)
 
   if (error) return { ok: false as const, erro: error.message }
+
+  const { error: erroDoc } = await supabase
+    .from('perfil_documentos')
+    .upsert({ usuario_id: auth.user.id, cpf, crc, atualizado_em: new Date().toISOString() })
+  if (erroDoc) return { ok: false as const, erro: 'Perfil salvo, mas não consegui gravar CPF e CRC. Tente de novo.' }
 
   revalidatePath('/perfil')
   revalidatePath(`/perito/${slug}`)
@@ -114,4 +126,15 @@ export async function uploadFoto(formData: FormData) {
 
   revalidatePath('/perfil')
   return { ok: true as const, foto_url }
+}
+/** Dígitos verificadores do CPF. Recusa sequência repetida (111.111.111-11). */
+function cpfValido(cpf: string) {
+  if (!/^\d{11}$/.test(cpf) || /^(\d)\1{10}$/.test(cpf)) return false
+  const digito = (n: number) => {
+    let soma = 0
+    for (let i = 0; i < n; i++) soma += Number(cpf[i]) * (n + 1 - i)
+    const r = (soma * 10) % 11
+    return r === 10 ? 0 : r
+  }
+  return digito(9) === Number(cpf[9]) && digito(10) === Number(cpf[10])
 }
