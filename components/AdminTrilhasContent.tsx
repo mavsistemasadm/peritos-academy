@@ -4,7 +4,7 @@
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import type { TrilhaListaItem } from '@/lib/queries/admin-trilhas'
-import { criarTrilha, excluirTrilha } from '@/app/admin/trilhas/actions'
+import { criarTrilha, excluirTrilha, ocultarTrilha } from '@/app/admin/trilhas/actions'
 import { useAdminToast, AdminToastContainer } from '@/components/AdminToast'
 
 export default function AdminTrilhasContent({ trilhas }: { trilhas: TrilhaListaItem[] }) {
@@ -23,6 +23,18 @@ export default function AdminTrilhasContent({ trilhas }: { trilhas: TrilhaListaI
       if (!r.ok) { toast.erro(r.erro); return }
       toast.sucesso('Trilha criada com sucesso')
       router.push(`/admin/trilhas/${r.id}`)
+    })
+  }
+
+  function onOcultar(id: string, nome: string, ocultar: boolean) {
+    const aviso = ocultar
+      ? `Ocultar a trilha "${nome}"?\n\nEla some da jornada, da biblioteca e da Rota do Perito. Nada é apagado: etapas, cursos e o plano de quem já tem a trilha continuam. Você pode mostrar de novo quando quiser.`
+      : `Mostrar a trilha "${nome}" de novo para os alunos?`
+    if (!confirm(aviso)) return
+    startTransition(async () => {
+      const r = await ocultarTrilha(id, ocultar)
+      if (!r.ok) toast.erro(r.erro)
+      else { toast.sucesso(ocultar ? 'Trilha oculta' : 'Trilha visível de novo'); router.refresh() }
     })
   }
 
@@ -73,15 +85,18 @@ export default function AdminTrilhasContent({ trilhas }: { trilhas: TrilhaListaI
       <div className="pnl-lista-admins">
         {trilhas.length === 0 && <p className="pnl-vazio">Nenhuma trilha cadastrada ainda.</p>}
         {trilhas.map(t => (
-          <div key={t.id} className="pnl-admin-linha">
+          <div key={t.id} className="pnl-admin-linha" style={t.oculta ? { opacity: 0.6 } : undefined}>
             <div className="pnl-admin-quem">
               <div>
                 <a href={`/admin/trilhas/${t.id}`}><b>{t.nome ?? 'Sem nome'}</b></a>
-                <span className="pnl-admin-slug">{t.totalEtapas} etapa{t.totalEtapas === 1 ? '' : 's'}{t.principal ? ' · principal' : ''}</span>
+                <span className="pnl-admin-slug">{t.totalEtapas} etapa{t.totalEtapas === 1 ? '' : 's'}{t.principal ? ' · principal' : ''}{t.oculta ? ' · oculta para os alunos' : ''}</span>
               </div>
             </div>
             <div className="pnl-curso-acoes">
               <a href={`/admin/trilhas/${t.id}`} className="pnl-btn-secundario">Editar</a>
+              <button type="button" className="pnl-btn-secundario" disabled={pendente} onClick={() => onOcultar(t.id, t.nome ?? 'Sem nome', !t.oculta)}>
+                {t.oculta ? 'Mostrar' : 'Ocultar'}
+              </button>
               <button type="button" className="pnl-btn-perigo" disabled={pendente} onClick={() => onExcluir(t.id, t.nome ?? 'Sem nome')}>
                 Excluir
               </button>

@@ -390,3 +390,22 @@ nesta página é gateado por sessão (`ehDaCasa`, `logado`, `inscrito`). Procura
 texto novo no HTML de fora dá "não subiu" para código que subiu — foi o que me
 custou três esperas nesta sessão. Confira pelo id do deployment, ou logado no
 navegador.
+
+# Planilhas automatizadas: versão aberta (em andamento desde 01/12/2026)
+
+As planilhas da seção "Planilhas automatizadas" estão sendo liberadas: sem
+e-mail, sem senha, índices à mão, e um guia de uso novo para cada uma. **O
+estado da tarefa, as decisões do dono e o passo a passo estão em
+`Planilhas/LEIA-ME.md`.** Começou pela bancária (Kit Bancário Profissional);
+as outras oito ainda não foram olhadas.
+
+# Trilha oculta (20261201, 01/12/2026)
+
+Pedido do dono: ocultar uma trilha sem precisar excluir. `trilhas.oculta`, com o
+botão "Ocultar / Mostrar" na lista do admin e na edição da trilha
+(`ocultarTrilha`). Trilha oculta some da jornada e da biblioteca (filtro no
+código e na view `curso_trilha`) e a Rota do Perito deixa de recomendá-la
+(`anamnese_gerar_prescricao` ignora a trilha na votação e na âncora). Nada é
+apagado: etapas, cursos e o plano de quem já a tem continuam, e o link direto
+ainda abre. ⚠️ A trilha principal entra no plano do iniciante por regra própria,
+e ocultá-la não a tira de lá.

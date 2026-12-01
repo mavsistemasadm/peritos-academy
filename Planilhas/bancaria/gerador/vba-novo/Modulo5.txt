@@ -1,0 +1,24 @@
+' Salvar e sair (v2.4). Os botões "Salvar cálculo no computador" e "Sair da planilha" chamam estas rotinas.
+Option Explicit
+
+Sub SalvarPlanilhaComOpcaoCancelar()
+    Dim nome As Variant
+#If Mac Then
+    nome = Application.GetSaveAsFilename(InitialFilename:="Cálculo revisional.xlsm")
+#Else
+    nome = Application.GetSaveAsFilename(InitialFilename:="Cálculo revisional.xlsm", FileFilter:="Pasta de Trabalho Habilitada para Macro (*.xlsm), *.xlsm")
+#End If
+    ' Cancelar devolve False (o valor lógico), em qualquer idioma do Excel.
+    If VarType(nome) = vbBoolean Then Exit Sub
+    If LCase(Right(nome, 5)) <> ".xlsm" Then nome = nome & ".xlsm"
+    ThisWorkbook.SaveAs Filename:=nome, FileFormat:=52
+    MsgBox "Cálculo salvo em:" & vbCrLf & nome, vbInformation, "Salvo com sucesso"
+End Sub
+
+Sub FecharExcel()
+    Application.Quit
+End Sub
+
+Sub Atualizartudo()
+    ThisWorkbook.RefreshAll
+End Sub

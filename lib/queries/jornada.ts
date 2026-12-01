@@ -79,7 +79,8 @@ export async function carregarJornada(): Promise<DadosJornada> {
   const uid = auth?.user?.id ?? null
 
   const [{ data: trilhasRaw }, { data: etapasRaw }] = await Promise.all([
-    supabase.from('trilhas').select('id, nome, slug, descricao, ordem, principal').order('ordem', { ascending: true }),
+    // Trilha oculta (20261201) não aparece na jornada; ela continua abrindo pelo link direto.
+    supabase.from('trilhas').select('id, nome, slug, descricao, ordem, principal').eq('oculta', false).order('ordem', { ascending: true }),
     supabase.from('etapas').select('id, trilha_id, nome, descricao, ordem, insignia').order('ordem', { ascending: true }),
   ])
   const trilhas = trilhasRaw ?? []

@@ -11,6 +11,7 @@ export type TrilhaAdmin = {
   missoesQtd: number | null
   horas: number | null
   alunos: number | null
+  oculta: boolean
 }
 
 export type TrilhaListaItem = TrilhaAdmin & { totalEtapas: number }
@@ -44,7 +45,7 @@ export async function carregarTrilhasAdmin(): Promise<TrilhaListaItem[]> {
 
   const { data: trilhas } = await supabase
     .from('trilhas')
-    .select('id, nome, slug, descricao, ordem, principal, missoes_qtd, horas, alunos')
+    .select('id, nome, slug, descricao, ordem, principal, missoes_qtd, horas, alunos, oculta')
     .order('ordem', { ascending: true })
   if (!trilhas || trilhas.length === 0) return []
 
@@ -61,6 +62,7 @@ export async function carregarTrilhasAdmin(): Promise<TrilhaListaItem[]> {
   return trilhas.map(t => ({
     id: t.id, nome: t.nome, slug: t.slug, descricao: t.descricao, ordem: t.ordem,
     principal: t.principal, missoesQtd: t.missoes_qtd, horas: t.horas, alunos: t.alunos,
+    oculta: t.oculta === true,
     totalEtapas: etapasPorTrilha.get(t.id) ?? 0,
   }))
 }
@@ -70,7 +72,7 @@ export async function carregarTrilhaAdmin(id: string): Promise<TrilhaDetalheAdmi
 
   const { data: trilha } = await supabase
     .from('trilhas')
-    .select('id, nome, slug, descricao, ordem, principal, missoes_qtd, horas, alunos')
+    .select('id, nome, slug, descricao, ordem, principal, missoes_qtd, horas, alunos, oculta')
     .eq('id', id)
     .single()
   if (!trilha) return null
@@ -115,7 +117,7 @@ export async function carregarTrilhaAdmin(id: string): Promise<TrilhaDetalheAdmi
     trilha: {
       id: trilha.id, nome: trilha.nome, slug: trilha.slug, descricao: trilha.descricao,
       ordem: trilha.ordem, principal: trilha.principal, missoesQtd: trilha.missoes_qtd,
-      horas: trilha.horas, alunos: trilha.alunos,
+      horas: trilha.horas, alunos: trilha.alunos, oculta: trilha.oculta === true,
     },
     etapas,
   }

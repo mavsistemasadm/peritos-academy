@@ -1,0 +1,16 @@
+' Versão aberta (01/12/2026): sem licença, sem tela cheia e sem gravação própria.
+' O Excel salva e fecha do jeito de sempre. A única coisa feita ao salvar é
+' congelar a data do cálculo: com =HOJE() o cálculo salvo mudava ao ser reaberto.
+Option Explicit
+
+Private Sub Workbook_Open()
+    On Error Resume Next
+    ThisWorkbook.Worksheets("Vamos começar!").Activate
+End Sub
+
+Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+    On Error Resume Next
+    With Planilha10.Range("J29")
+        If .HasFormula Then .Value = .Value
+    End With
+End Sub

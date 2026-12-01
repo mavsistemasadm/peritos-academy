@@ -74,6 +74,24 @@ export async function atualizarTrilha(id: string, formData: FormData): Promise<R
   return { ok: true }
 }
 
+// Ocultar tira a trilha do que o aluno vê (jornada, biblioteca, Rota do Perito)
+// e não apaga nada: etapas, missões e o plano de quem já a tem ficam. Ver
+// supabase/migrations/20261201_trilha_oculta.sql.
+export async function ocultarTrilha(id: string, oculta: boolean): Promise<Resultado> {
+  if (!(await checarPermissao())) return { ok: false, erro: 'Sem permissão.' }
+
+  const supabase = await criarClienteServidor()
+  const { data, error } = await supabase.from('trilhas').update({ oculta }).eq('id', id).select('id')
+  if (error) return { ok: false, erro: error.message }
+  // zero linha sob RLS é recusa, não sucesso
+  if (!data || data.length === 0) return { ok: false, erro: 'A trilha não foi alterada (sem permissão ou não encontrada).' }
+
+  revalidarTrilha(id)
+  revalidatePath('/jornada')
+  revalidatePath('/', 'layout')
+  return { ok: true }
+}
+
 export async function excluirTrilha(id: string): Promise<Resultado> {
   if (!(await checarPermissao())) return { ok: false, erro: 'Sem permissão.' }
 

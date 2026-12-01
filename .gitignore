@@ -59,3 +59,15 @@ migracao/logs/
 # Se quiser versionar mesmo assim, remova esta linha (mas lembre que histórico
 # de git não se apaga fácil).
 migracao/migracao_peritos_academy_FINAL.xlsx
+
+# Planilhas automatizadas: os binários ficam fora do git (a 2.3.4 carrega uma chave do Google por dentro)
+/Planilhas/**/*.xlsm
+/Planilhas/**/*.xlsx
+/Planilhas/**/*.zip
+/Planilhas/**/*.pdf
+/Planilhas/**/*.png
+/Planilhas/**/*.jpg
+/Planilhas/**/x/
+/Planilhas/**/__pycache__/
+/Planilhas/**/clique
+/Planilhas/**/pdfpag

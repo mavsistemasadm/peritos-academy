@@ -6,7 +6,7 @@ import type { FormEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import type { TrilhaAdmin, EtapaAdmin, CursoPicker } from '@/lib/queries/admin-trilhas'
 import {
-  atualizarTrilha, excluirTrilha,
+  atualizarTrilha, excluirTrilha, ocultarTrilha,
   criarEtapa, atualizarEtapa, excluirEtapa, moverEtapa,
   adicionarCursoNaEtapa, removerCursoDaEtapa, moverMissao,
 } from '@/app/admin/trilhas/actions'
@@ -31,6 +31,19 @@ export default function AdminTrilhaEditorContent({ trilha, etapas, cursos }: {
       const r = await atualizarTrilha(trilha.id, fd)
       if (!r.ok) toast.erro(r.erro)
       else { toast.sucesso('Dados gerais salvos com sucesso'); refresh() }
+    })
+  }
+
+  function onOcultarTrilha() {
+    const ocultar = !trilha.oculta
+    const aviso = ocultar
+      ? `Ocultar a trilha "${trilha.nome}"?\n\nEla some da jornada, da biblioteca e da Rota do Perito. Nada é apagado: etapas, cursos e o plano de quem já tem a trilha continuam. Você pode mostrar de novo quando quiser.`
+      : `Mostrar a trilha "${trilha.nome}" de novo para os alunos?`
+    if (!confirm(aviso)) return
+    startTransition(async () => {
+      const r = await ocultarTrilha(trilha.id, ocultar)
+      if (!r.ok) toast.erro(r.erro)
+      else { toast.sucesso(ocultar ? 'Trilha oculta' : 'Trilha visível de novo'); refresh() }
     })
   }
 
@@ -61,6 +74,7 @@ export default function AdminTrilhaEditorContent({ trilha, etapas, cursos }: {
       <div className="pnl-editor-cab">
         <h1>{trilha.nome ?? 'Trilha sem nome'}</h1>
         <div className="pnl-editor-cab-acoes">
+          <button type="button" className="pnl-btn-secundario" disabled={pendente} onClick={onOcultarTrilha}>{trilha.oculta ? 'Mostrar trilha' : 'Ocultar trilha'}</button>
           <button type="button" className="pnl-btn-perigo" disabled={pendente} onClick={onExcluirTrilha}>Excluir trilha</button>
         </div>
       </div>

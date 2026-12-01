@@ -1,0 +1,46 @@
+' Abertura e salvamento (v2.4). A licença e a trava das abas moram no módulo Licenca.
+Option Explicit
+
+Private Sub Workbook_Open()
+    Application.DisplayFullScreen = True
+    ActiveWindow.DisplayWorkbookTabs = False
+    ActiveWindow.DisplayHorizontalScrollBar = False
+    ActiveWindow.DisplayVerticalScrollBar = False
+    ActiveWindow.DisplayHeadings = False
+    ActiveWindow.DisplayFormulas = False
+    ActiveWindow.DisplayGridlines = False
+    IniciarPlanilha
+End Sub
+
+' Quem pergunta "salvar as alterações?" é a planilha, não o Excel: a gravação
+' precisa passar por Gravar (abas trancadas no arquivo). Sem licença, nada é salvo.
+' A tela cheia vale para o Excel inteiro: ao fechar, ela é desfeita para as outras
+' pastas da pessoa não continuarem em tela cheia.
+Private Sub Workbook_BeforeClose(Cancel As Boolean)
+    On Error Resume Next
+    If Not LicencaOk Then
+        ThisWorkbook.Saved = True
+    ElseIf Not ThisWorkbook.Saved Then
+        Select Case MsgBox("Deseja salvar as alterações do cálculo antes de fechar?", vbYesNoCancel + vbQuestion, "Planilha Bancária")
+            Case vbYes
+                Cancel = True
+                AgendarGravacao False, True
+                Exit Sub
+            Case vbNo
+                ThisWorkbook.Saved = True
+            Case Else
+                Cancel = True
+                Exit Sub
+        End Select
+    End If
+    Application.DisplayFullScreen = False
+End Sub
+
+Private Sub Workbook_WindowResize(ByVal Wn As Window)
+    Application.DisplayFullScreen = True
+End Sub
+
+Private Sub Workbook_BeforeSave(ByVal SaveAsUI As Boolean, Cancel As Boolean)
+    Cancel = True
+    AgendarGravacao SaveAsUI
+End Sub

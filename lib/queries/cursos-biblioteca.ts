@@ -42,7 +42,7 @@ export async function carregarBibliotecaCursos(): Promise<DadosBibliotecaCursos>
   ] = await Promise.all([
     supabase.from('curso_trilha').select('curso_id, trilha_nome, trilha_slug, etapa_nome, ordem'),
     supabase.from('cursos').select('id, slug, titulo, subtitulo, capa_url, capa_horizontal_url, nivel, publicado, destaque, restrito'),
-    supabase.from('trilhas').select('nome, slug, descricao, ordem').order('ordem', { ascending: true }),
+    supabase.from('trilhas').select('nome, slug, descricao, ordem').eq('oculta', false).order('ordem', { ascending: true }),
     supabase.from('modulos').select('id, curso_id'),
   ])
 
