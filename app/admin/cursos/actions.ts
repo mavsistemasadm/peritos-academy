@@ -376,39 +376,49 @@ const EXT_PARA_TIPO: Record<string, 'pdf' | 'xlsx' | 'docx' | 'zip'> = {
   pdf: 'pdf', xlsx: 'xlsx', xls: 'xlsx', docx: 'docx', doc: 'docx', zip: 'zip',
 }
 
-// Upload real (múltiplos arquivos) pro bucket privado 'materiais-aulas' —
-// substitui o antigo fluxo de colar um link à mão. path = aula_id/uuid-nome,
-// pra nunca colidir entre aulas nem entre arquivos com o mesmo nome.
-export async function uploadMateriais(aulaId: string, cursoId: string, formData: FormData): Promise<Resultado> {
-  if (!(await checarPermissao())) return { ok: false, erro: 'Sem permissão.' }
+// Upload real pro bucket privado 'materiais-aulas'. path = aula_id/uuid-nome:
+// a policy do bucket lê o aula_id do primeiro segmento, então ele não muda.
+//
+// O arquivo NUNCA atravessa a server action (03/12/2026): a Vercel recusa
+// corpo acima de 4,5 MB e a página cai em "Application error". A action gera
+// a URL assinada, o navegador sobe direto (lib/storage/enviarDireto.ts) e a
+// confirmação grava a linha, aceitando só o path da pasta daquela aula que
+// de fato exista no bucket. Mesmo desenho dos arquivos da avaliação.
+const LIMITE_MATERIAL_AULA = 60 * 1024 * 1024 // file_size_limit do bucket
 
-  const arquivos = (formData.getAll('arquivos') as File[]).filter(a => a && a.size > 0)
-  if (arquivos.length === 0) return { ok: false, erro: 'Selecione ao menos um arquivo.' }
+function nomeSeguroArquivo(nome: string) {
+  return nome.normalize('NFKD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9._-]+/g, '_').replace(/_+/g, '_').slice(-120)
+}
+
+export async function criarUploadMaterial(aulaId: string, nome: string, tamanho: number):
+  Promise<{ ok: true; path: string; token: string } | { ok: false; erro: string }> {
+  if (!(await checarPermissao())) return { ok: false, erro: 'Sem permissão.' }
+  if (!nome) return { ok: false, erro: 'Arquivo sem nome.' }
+  if (tamanho > LIMITE_MATERIAL_AULA) return { ok: false, erro: `"${nome}" passa de 60 MB. Divida em partes ou use um link.` }
+
+  const path = `${aulaId}/${crypto.randomUUID()}-${nomeSeguroArquivo(nome)}`
+  const supabase = await criarClienteServidor()
+  const { data, error } = await supabase.storage.from('materiais-aulas').createSignedUploadUrl(path)
+  if (error || !data) return { ok: false, erro: error?.message ?? 'Não foi possível preparar o envio.' }
+  return { ok: true, path: data.path, token: data.token }
+}
+
+export async function confirmarMaterial(aulaId: string, cursoId: string, path: string, nome: string, tamanho: number): Promise<Resultado> {
+  if (!(await checarPermissao())) return { ok: false, erro: 'Sem permissão.' }
+  if (!path.startsWith(`${aulaId}/`) || path.indexOf('/', aulaId.length + 1) !== -1) return { ok: false, erro: 'Envio inválido.' }
 
   const supabase = await criarClienteServidor()
+  const arquivo = path.slice(aulaId.length + 1)
+  const { data: lista } = await supabase.storage.from('materiais-aulas').list(aulaId, { search: arquivo })
+  if (!lista?.some(o => o.name === arquivo)) return { ok: false, erro: 'O arquivo não chegou ao servidor. Tente de novo.' }
+
   const { data: ultimo } = await supabase
     .from('aula_materiais').select('ordem').eq('aula_id', aulaId).order('ordem', { ascending: false }).limit(1).maybeSingle()
-  let ordem = ultimo?.ordem ?? 0
-
-  for (const arquivo of arquivos) {
-    if (arquivo.size > 20 * 1024 * 1024) return { ok: false, erro: `"${arquivo.name}" é muito grande. Máximo 20MB.` }
-
-    const ext = arquivo.name.split('.').pop()?.toLowerCase() ?? ''
-    const tipo = EXT_PARA_TIPO[ext] ?? 'outro'
-    const path = `${aulaId}/${crypto.randomUUID()}-${arquivo.name}`
-    const buffer = Buffer.from(await arquivo.arrayBuffer())
-
-    const { error: upErr } = await supabase.storage
-      .from('materiais-aulas')
-      .upload(path, buffer, { contentType: arquivo.type || undefined })
-    if (upErr) return { ok: false, erro: upErr.message }
-
-    ordem += 1
-    const { error } = await supabase.from('aula_materiais').insert({
-      aula_id: aulaId, nome: arquivo.name, tipo, arquivo_url: path, tamanho_bytes: arquivo.size, ordem,
-    })
-    if (error) return { ok: false, erro: error.message }
-  }
+  const ext = nome.split('.').pop()?.toLowerCase() ?? ''
+  const { error } = await supabase.from('aula_materiais').insert({
+    aula_id: aulaId, nome, tipo: EXT_PARA_TIPO[ext] ?? 'outro', arquivo_url: path, tamanho_bytes: tamanho, ordem: (ultimo?.ordem ?? 0) + 1,
+  })
+  if (error) return { ok: false, erro: error.message }
 
   revalidarCurso(cursoId)
   return { ok: true }

@@ -9,8 +9,9 @@ import {
   atualizarCurso, criarUploadCapaCurso, confirmarCapaCurso, alternarPublicacaoCurso, excluirCurso,
   criarModulo, atualizarModulo, excluirModulo, moverModulo,
   criarAula, atualizarAula, excluirAula, moverAula, criarUploadCapaAula, confirmarCapaAula,
-  criarCapitulo, excluirCapitulo, uploadMateriais, adicionarLinkMaterial, renomearMaterial, moverMaterial, excluirMaterial,
+  criarCapitulo, excluirCapitulo, criarUploadMaterial, confirmarMaterial, adicionarLinkMaterial, renomearMaterial, moverMaterial, excluirMaterial,
 } from '@/app/admin/cursos/actions'
+import { enviarParaSignedUrl } from '@/lib/storage/enviarDireto'
 import { criarClienteBrowser } from '@/lib/supabase/client'
 import { IconeChevronLeft, IconeArrowUp, IconeArrowDown, IconePencil, IconeTrash, IconeUpload, IconeLink } from '@/components/Icones'
 import { useAdminToast, AdminToastContainer } from '@/components/AdminToast'
@@ -554,6 +555,7 @@ function MateriaisBloco({ aula, cursoId, onErro, onSucesso, onRefresh }: {
   const [nomeEditado, setNomeEditado] = useState('')
   const [linkNome, setLinkNome] = useState('')
   const [linkUrl, setLinkUrl] = useState('')
+  const [enviando, setEnviando] = useState<string | null>(null)
 
   function onAdicionarLink() {
     startTransition(async () => {
@@ -563,16 +565,27 @@ function MateriaisBloco({ aula, cursoId, onErro, onSucesso, onRefresh }: {
     })
   }
 
-  function onUpload(e: ChangeEvent<HTMLInputElement>) {
-    const arquivos = e.target.files
-    if (!arquivos || arquivos.length === 0) return
-    const fd = new FormData()
-    Array.from(arquivos).forEach(f => fd.append('arquivos', f))
-    startTransition(async () => {
-      const r = await uploadMateriais(aula.id, cursoId, fd)
-      if (!r.ok) onErro(r.erro)
-      else { onSucesso('Materiais enviados com sucesso'); e.target.value = ''; onRefresh() }
-    })
+  // Cada arquivo sobe direto do navegador pro Storage (nunca pela action).
+  async function onUpload(e: ChangeEvent<HTMLInputElement>) {
+    const arquivos = Array.from(e.target.files ?? [])
+    e.target.value = ''
+    if (arquivos.length === 0) return
+    let enviados = 0
+    for (const f of arquivos) {
+      setEnviando(f.name)
+      const prep = await criarUploadMaterial(aula.id, f.name, f.size)
+      if (!prep.ok) { onErro(prep.erro); continue }
+      const env = await enviarParaSignedUrl('materiais-aulas', prep.path, prep.token, f)
+      if (!env.ok) { onErro(env.erro); continue }
+      const conf = await confirmarMaterial(aula.id, cursoId, prep.path, f.name, f.size)
+      if (!conf.ok) { onErro(conf.erro); continue }
+      enviados += 1
+    }
+    setEnviando(null)
+    if (enviados > 0) {
+      onSucesso(enviados === 1 ? 'Material enviado com sucesso' : `${enviados} materiais enviados com sucesso`)
+      onRefresh()
+    }
   }
 
   function onSalvarNome(id: string) {
@@ -632,8 +645,8 @@ function MateriaisBloco({ aula, cursoId, onErro, onSucesso, onRefresh }: {
         ))}
       </ul>
       <label className="pnl-btn-secundario pnl-upload-btn">
-        <IconeUpload size={13} /> Enviar arquivos (PDF, XLSX, DOCX, ZIP, até 20MB cada)
-        <input type="file" multiple accept=".pdf,.xlsx,.xls,.docx,.doc,.zip" onChange={onUpload} hidden disabled={pendente} />
+        <IconeUpload size={13} /> {enviando ? `Enviando "${enviando}"...` : 'Enviar arquivos (PDF, XLSX, DOCX, ZIP, até 60 MB cada)'}
+        <input type="file" multiple accept=".pdf,.xlsx,.xls,.docx,.doc,.zip" onChange={onUpload} hidden disabled={pendente || !!enviando} />
       </label>
       <div className="pnl-inline-edit" style={{ marginTop: 10 }}>
         <input placeholder="Nome do link (ex.: Como eu fechei esse trabalho)" value={linkNome} onChange={e => setLinkNome(e.target.value)} disabled={pendente} />
