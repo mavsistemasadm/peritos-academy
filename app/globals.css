@@ -5092,6 +5092,18 @@ body.teatro .trilho-aulas{display:none}
 .pagina-comunidade .comentarios-vazio{
   font-size:.84rem; color:var(--apagadoCom); margin:0 0 14px;
 }
+/* campo de comentar (04/12/2026): a Comunidade nasceu só com a lista */
+.pagina-comunidade .comentar-caixa{
+  display:flex; flex-direction:column; align-items:flex-end; gap:8px;
+}
+.pagina-comunidade .comentar-caixa textarea{
+  width:100%; min-height:56px; max-height:240px; resize:vertical;
+  padding:10px 12px; border-radius:12px;
+  background:transparent; border:1px solid var(--borda2Com); outline:none;
+  color:var(--textoCom); font:inherit; font-size:.9rem; line-height:1.5;
+}
+.pagina-comunidade .comentar-caixa textarea::placeholder{ color:var(--apagadoCom); }
+.pagina-comunidade .comentar-erro{ margin:0; font-size:.8rem; color:#f08a8a; align-self:flex-start; }
 
 /* ações do post */
 .pagina-comunidade .post-acoes{

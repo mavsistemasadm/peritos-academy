@@ -409,3 +409,15 @@ código e na view `curso_trilha`) e a Rota do Perito deixa de recomendá-la
 apagado: etapas, cursos e o plano de quem já a tem continuam, e o link direto
 ainda abre. ⚠️ A trilha principal entra no plano do iniciante por regra própria,
 e ocultá-la não a tira de lá.
+
+## A Comunidade ganhou o campo de comentar (04/12/2026, caso Juliana)
+
+A aluna via "Nenhum comentário ainda" e nenhum lugar para escrever, em nenhum
+navegador. A tabela `comunidade_comentarios`, a policy de INSERT
+(`usuario_id = auth.uid()`) e os gatilhos de pontuação e notificação existiam
+desde a criação; faltava a porta: zero comentários na história da Comunidade.
+`comentarPost` (`app/comunidade/actions.ts`) grava sob a sessão do aluno, e o
+`CardPost` mostra o campo dentro da lista aberta. Testado no banco com a role
+`authenticated` numa transação desfeita: a policy aceita e os gatilhos rodam.
+⚠️ Arquivo `'use server'` só exporta função async: o teto do comentário é
+constante local.

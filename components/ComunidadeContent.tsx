@@ -2,7 +2,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import { publicarPost, alternarReacao } from '@/app/comunidade/actions'
+import { publicarPost, alternarReacao, comentarPost } from '@/app/comunidade/actions'
 import type { DadosComunidade, Post } from '@/lib/queries/comunidade'
 import NavPlataforma from '@/components/NavPlataforma'
 import type { DadosNav } from '@/lib/queries/nav'
@@ -50,6 +50,19 @@ function CardPost({ post }: { post: Post }) {
   const [salvo, setSalvo] = useState(post.jaSalvo)
   const [comentariosAbertos, setComentariosAbertos] = useState(false)
   const [, start] = useTransition()
+  const [comentario, setComentario] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [erroComentario, setErroComentario] = useState<string | null>(null)
+
+  async function comentar() {
+    if (!comentario.trim() || enviando) return
+    setEnviando(true); setErroComentario(null)
+    const r = await comentarPost(post.id, comentario)
+    setEnviando(false)
+    // A recusa diz o motivo, e o texto fica no campo para tentar de novo.
+    if (!r.ok) { setErroComentario(r.erro ?? 'Não consegui publicar o comentário.'); return }
+    setComentario('')
+  }
 
   const tag = post.respondida ? TAG.respondida : TAG[post.tipo] ?? TAG.caso
 
@@ -105,6 +118,14 @@ function CardPost({ post }: { post: Post }) {
               </div>
             </div>
           ))}
+          <div className="comentar-caixa">
+            <textarea placeholder="Escreva um comentário…" aria-label="Novo comentário"
+              value={comentario} maxLength={2000} onChange={e => setComentario(e.target.value)} />
+            {erroComentario && <p className="comentar-erro">{erroComentario}</p>}
+            <button className="btn btn-primario" onClick={comentar} disabled={enviando || !comentario.trim()}>
+              {enviando ? 'Enviando…' : 'Comentar'}
+            </button>
+          </div>
         </div>
       )}
 

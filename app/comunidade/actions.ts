@@ -1,5 +1,5 @@
 // app/comunidade/actions.ts
-// Ações da comunidade: publicar, útil, salvar, parabenizar.
+// Ações da comunidade: publicar, comentar, útil, salvar, parabenizar.
 'use server'
 
 import { revalidatePath } from 'next/cache'
@@ -49,6 +49,36 @@ export async function publicarPost(dados: {
     autor_nivel: perfil?.nivel ?? null,
     tipo: dados.tipo,
     titulo,
+    corpo,
+  })
+  if (error) return { ok: false, erro: error.message }
+
+  revalidatePath('/comunidade')
+  return { ok: true }
+}
+
+// ---------- COMENTAR (04/12/2026, caso Juliana) ----------
+// A tabela, a policy de INSERT (usuario_id = auth.uid()) e os gatilhos de
+// pontuação e notificação existiam desde a criação da Comunidade; faltava só
+// a porta: o aluno via a lista de comentários e nenhum campo para escrever.
+const TETO_DO_COMENTARIO = 2000 // arquivo "use server" só exporta funções async
+
+export async function comentarPost(postId: string, texto: string) {
+  const supabase = await criarClienteServidor()
+  const { data: auth } = await supabase.auth.getUser()
+  if (!auth?.user) return { ok: false, erro: 'É preciso entrar para comentar.' }
+
+  const corpo = (texto || '').trim()
+  if (!corpo) return { ok: false, erro: 'Escreva o comentário antes de enviar.' }
+  if (corpo.length > TETO_DO_COMENTARIO) return { ok: false, erro: `O comentário passa de ${TETO_DO_COMENTARIO} caracteres.` }
+
+  const { data: perfil } = await supabase
+    .from('perfis').select('nome').eq('id', auth.user.id).single()
+
+  const { error } = await supabase.from('comunidade_comentarios').insert({
+    post_id: postId,
+    usuario_id: auth.user.id,
+    autor_nome: perfil?.nome ?? null,
     corpo,
   })
   if (error) return { ok: false, erro: error.message }
