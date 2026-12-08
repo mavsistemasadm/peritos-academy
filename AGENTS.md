@@ -421,3 +421,11 @@ desde a criação; faltava a porta: zero comentários na história da Comunidade
 `authenticated` numa transação desfeita: a policy aceita e os gatilhos rodam.
 ⚠️ Arquivo `'use server'` só exporta função async: o teto do comentário é
 constante local.
+
+## O login com `?next=` não pede senha a quem já tem sessão — 2026-12-08
+
+Convite de evento (e-mail e WhatsApp) aponta para `/login?next=/evento/<slug>`.
+Quem entrou pelo Nexxus (SSO, sem senha própria) caía no formulário e levava
+"erro de login e senha" (caso gilsonpro19, Missão final da mentoria). Agora
+`app/login/page.tsx` redireciona para o destino quando há sessão e `next`
+válido (`destinoSeguro`). O evento existia e a página dele é pública.
