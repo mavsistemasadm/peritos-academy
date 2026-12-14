@@ -447,7 +447,8 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
                 <span className="rot">Começa em</span>
                 <Contagem alvoIso={heroEv.inicia_em} />
                 <p className="quando num">
-                  {heroQuando!.b} · {heroQuando!.resto} · {hora(heroEv.inicia_em)} - {hora(new Date(+new Date(heroEv.inicia_em) + heroEv.duracao_seg * 1000).toISOString())}
+                  {heroQuando!.b} · {heroQuando!.resto} ·{' '}
+                  <span className="horas">{hora(heroEv.inicia_em)} às {hora(new Date(+new Date(heroEv.inicia_em) + heroEv.duracao_seg * 1000).toISOString())}</span>
                 </p>
                 <p className="confirmados num"><b>{heroEv.confirmados}</b> colegas confirmados{heroEv.reservado && ' · você está dentro'}</p>
               </div>
@@ -502,13 +503,17 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
         </div>
       </section>
 
-      {/* botão do produtor */}
-      <button className="fab-novo" onClick={() => setModal(true)}>
-        <IconePlus size={15} strokeWidth={2.4} />
-        Novo evento
-      </button>
-
-      <ModalNovoEvento aberto={modal} fechar={() => setModal(false)} aoPublicar={disparaToast} totalPeritos={totalPeritos} />
+      {/* Botão do produtor, só para admin: a RLS de `eventos` recusa o insert de
+          aluno, então para ele era um botão que cobria a tela e terminava em erro. */}
+      {nav.isAdmin && (
+        <>
+          <button className="fab-novo" onClick={() => setModal(true)} aria-label="Novo evento">
+            <IconePlus size={15} strokeWidth={2.4} />
+            <span>Novo evento</span>
+          </button>
+          <ModalNovoEvento aberto={modal} fechar={() => setModal(false)} aoPublicar={disparaToast} totalPeritos={totalPeritos} />
+        </>
+      )}
 
       {/* toast */}
       <div className={`toast${toast ? ' visivel' : ''}`} role="status">

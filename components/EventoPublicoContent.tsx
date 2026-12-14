@@ -150,9 +150,13 @@ function Transmissao({ ev, youtubeId, aoVivo, podeFalarNoChat }: {
           inicial={ev.chat}
           podeFalar={podeFalarNoChat}
           podeModerar={ev.ehDaCasa}
+          // O botão e o formulário ficam ABAIXO do chat, em qualquer tela. Na
+          // gravação não há botão de reserva, então não se aponta para um.
           motivoBloqueio={ev.logado
-            ? 'Reserve seu lugar acima para falar no chat.'
-            : 'Deixe seu nome e email acima para falar no chat.'}
+            ? (aoVivo ? 'Toque em "Entrar e falar no chat", logo abaixo, para participar.' : 'Fala no chat quem reservou lugar neste encontro.')
+            : ev.abertoAoPublico
+              ? 'Deixe seu nome e email logo abaixo para falar no chat.'
+              : 'Entre na sua conta para falar no chat.'}
         />
       )}
 
@@ -212,7 +216,7 @@ function PortaFechada({ nome, nexusLink }: { nome: string; nexusLink: string }) 
       </h3>
       <p>
         O primeiro é aberto para qualquer pessoa. Os seguintes acontecem toda semana e são
-        para quem é aluno da Peritos Academy ou assinante do Nexxus Pericial — junto com os
+        para quem é aluno da Peritos Academy ou assinante do Nexxus Pericial, junto com os
         cursos, as ferramentas e o acervo inteiro.
       </p>
       <div className="ev-porta-acao">
@@ -383,7 +387,7 @@ function OfertaAoVivo({ link }: { link: string }) {
         <b>Este encontro é uma hora. O ecossistema é o ano inteiro.</b>
         <span className="ev-oferta-linha">
           Peritos Academy completa, Opera para o comercial, Financeiro, agentes de IA,
-          MH Ponto e Ache um Perito — a partir de 12x de R$124,83.
+          MH Ponto e Ache um Perito, a partir de 12x de R$124,83.
         </span>
       </div>
       <a className="btn btn-primario" href={link} target="_blank" rel="noreferrer">
@@ -393,12 +397,12 @@ function OfertaAoVivo({ link }: { link: string }) {
   )
 }
 
-function ConviteNexus({ link, nomePlataforma }: { link: string; nomePlataforma: string }) {
+function ConviteNexus({ link, nomePlataforma, logado }: { link: string; nomePlataforma: string; logado: boolean }) {
   return (
     <section className="ev-nexus">
       <div className="ev-nexus-cab">
         <span className="ev-nexus-eyebrow">Quem está por trás deste encontro</span>
-        <h2>O trabalho do perito não acaba<br /><span className="grad-txt">quando o laudo começa.</span></h2>
+        <h2>O trabalho do perito não acaba <br /><span className="grad-txt">quando o laudo começa.</span></h2>
         <p>
           Cálculo que não fecha, prazo que aparece do nada, honorário que ninguém cobra, nomeação que não
           chega. O <b>Nexxus Pericial</b> é o conjunto de ferramentas que resolve cada uma dessas partes,
@@ -424,7 +428,7 @@ function ConviteNexus({ link, nomePlataforma }: { link: string; nomePlataforma: 
         <a className="btn btn-primario" href={link} target="_blank" rel="noreferrer">
           Conhecer o Nexxus Pericial <IconeChevronRight size={13} strokeWidth={2.4} />
         </a>
-        <a className="btn btn-fantasma" href="/login">Já sou aluno, quero entrar</a>
+        {!logado && <a className="btn btn-fantasma" href="/login">Já sou aluno, quero entrar</a>}
       </div>
     </section>
   )
@@ -549,9 +553,10 @@ export default function EventoPublicoContent({ ev }: { ev: EventoPublico }) {
 
               {ev.iniciaEm && (
                 <p className="ev-quando num">
-                  {dataPorExtenso(ev.iniciaEm)} · {hora(ev.iniciaEm)}
-                  {' às '}
-                  {hora(new Date(+new Date(ev.iniciaEm) + ev.duracaoSeg * 1000).toISOString())}
+                  {dataPorExtenso(ev.iniciaEm)} ·{' '}
+                  <span className="ev-horas">
+                    {hora(ev.iniciaEm)} às {hora(new Date(+new Date(ev.iniciaEm) + ev.duracaoSeg * 1000).toISOString())}
+                  </span>
                   <span className="ev-fuso"> · horário de Brasília · {duracaoCurta(ev.duracaoSeg)}</span>
                 </p>
               )}
@@ -757,7 +762,7 @@ export default function EventoPublicoContent({ ev }: { ev: EventoPublico }) {
             <EventoDuvidas eventoId={ev.id} logado={ev.logado} abertoAoPublico={ev.abertoAoPublico} urlLogin={urlLogin(ev.slug, false)} />
           )}
 
-          {!ev.ehAssinanteNexus && <ConviteNexus link={ev.nexusLink} nomePlataforma={ev.nomePlataforma} />}
+          {!ev.ehAssinanteNexus && <ConviteNexus link={ev.nexusLink} nomePlataforma={ev.nomePlataforma} logado={ev.logado} />}
         </div>
       </main>
     </div>
