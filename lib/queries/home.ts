@@ -9,6 +9,8 @@ import { carregarJornada } from '@/lib/queries/jornada'
 import { getPlanoVivo } from '@/lib/queries/meuPlano'
 import { carregarAgenda } from '@/lib/queries/agenda'
 import { tituloHeroDoDia } from '@/lib/titulosHero'
+import { percentualDoCurso } from '@/lib/progresso/percentual'
+import { carregarSequencia, hrefDoItem } from '@/lib/progresso/sequencia'
 
 export type CursoCard = {
   slug: string
@@ -203,7 +205,8 @@ export async function carregarHome(): Promise<DadosHome | null> {
 
   const { data: aulasRaw } = await supabase.from('aulas').select('id, modulo_id, ordem').order('ordem', { ascending: true })
   const { data: progresso } = await supabase.from('aula_progresso').select('aula_id, concluida, concluida_em').eq('usuario_id', uid).eq('concluida', true)
-  const { data: tentativas } = await supabase.from('avaliacao_tentativas').select('criada_em').eq('usuario_id', uid)
+  const { data: tentativas } = await supabase.from('avaliacao_tentativas').select('criada_em, avaliacao_id, aprovado').eq('usuario_id', uid)
+  const { data: avaliacoesRaw } = await supabase.from('avaliacoes').select('id, curso_id').eq('publicado', true)
 
   // ---------- aulas ordenadas por curso (modulo.ordem, aula.ordem) ----------
   const modulosPorCurso = new Map<string, string[]>()
@@ -223,12 +226,24 @@ export async function carregarHome(): Promise<DadosHome | null> {
     aulasPorCurso.set(cursoId, aulaIds)
   }
   const concluidas = new Set((progresso ?? []).map(p => p.aula_id))
+  // As provas contam no progresso: sem elas, o curso com todas as aulas feitas e
+  // a prova final pendente sumia do "Continuar de onde parei" (caso Solange).
+  const aprovadas = new Set((tentativas ?? []).filter(t => t.aprovado).map(t => t.avaliacao_id))
+  const provasPorCurso = new Map<string, string[]>()
+  for (const av of avaliacoesRaw ?? []) {
+    if (!provasPorCurso.has(av.curso_id)) provasPorCurso.set(av.curso_id, [])
+    provasPorCurso.get(av.curso_id)!.push(av.id)
+  }
 
   const TRINTA_DIAS = 30 * 864e5
   function montaCard(c: any): CursoCard {
     const aulasIds = aulasPorCurso.get(c.id) ?? []
     const feitas = aulasIds.filter(id => concluidas.has(id)).length
-    const pct = aulasIds.length ? Math.round((feitas / aulasIds.length) * 100) : 0
+    const provas = provasPorCurso.get(c.id) ?? []
+    const pct = percentualDoCurso({
+      aulas: aulasIds.length, aulasFeitas: feitas,
+      provas: provas.length, provasAprovadas: provas.filter(id => aprovadas.has(id)).length,
+    })
     const recente = c.atualizado_em && (Date.now() - +new Date(c.atualizado_em) < TRINTA_DIAS)
     const emAndamento = pct > 0 && pct < 100
     const proximaAula = aulasIds.find(id => !concluidas.has(id))
@@ -266,6 +281,13 @@ export async function carregarHome(): Promise<DadosHome | null> {
   const emAndamento = cursos.filter(c => c.progressoPct > 0 && c.progressoPct < 100)
     .sort((a, b) => b.progressoPct - a.progressoPct)
   const continuarCurso = emAndamento[0] ? { ...emAndamento[0], motivo: 'Continue de onde parou' } : null
+  // O destino sai da sequência do curso (a mesma da página dele), que sabe
+  // quando o próximo passo é uma prova e não uma aula.
+  const continuarId = continuarCurso ? cursosVisiveis.find(c => c.slug === continuarCurso.slug)?.id : null
+  if (continuarCurso && continuarId) {
+    const passo = (await carregarSequencia(supabase, continuarId, uid)).proximoPasso
+    if (passo) continuarCurso.href = hrefDoItem(continuarCurso.slug, passo)
+  }
 
   // ══════════════════════════════════════════════════════
   // A RÉGUA DE RECOMENDAÇÃO — "Escolhido para o seu momento"

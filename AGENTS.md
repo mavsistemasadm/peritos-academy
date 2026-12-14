@@ -429,3 +429,21 @@ Quem entrou pelo Nexxus (SSO, sem senha própria) caía no formulário e levava
 "erro de login e senha" (caso gilsonpro19, Missão final da mentoria). Agora
 `app/login/page.tsx` redireciona para o destino quando há sessão e `next`
 válido (`destinoSeguro`). O evento existia e a página dele é pública.
+
+# "Continuar de onde parei" conta as provas, e a Jornada não manda para o opcional (14/12/2026, caso Solange)
+
+Ela tinha as 17 aulas do curso bancário e faltava a prova final, já liberada. A
+home e a biblioteca contavam só aulas: 100%, e o curso sumia do "Continuar". A
+Jornada mandava para o "Excel Básico ao Avançado", que é opcional
+(`etapa_missoes.obrigatorio = false`).
+
+- `percentualDoCurso` (`lib/progresso/percentual.ts`, com teste:
+  `node --test lib/progresso/percentual.test.ts`) é a conta única da home e da
+  biblioteca: aulas E provas publicadas, e 100 só quando não falta nada.
+- O botão da home continua escolhendo o curso MAIS ADIANTADO, e não o mais
+  recente: a aluna abre por engano o curso para onde foi mandada, e o "mais
+  recente" a prenderia nele. O destino sai de `carregarSequencia`, que sabe
+  quando o próximo passo é a prova.
+- Na Jornada, só os obrigatórios fecham a etapa e são o próximo
+  (`soObrigatorios`), a mesma régua de `trilha_completa` no banco. O opcional
+  continua visível na trilha.

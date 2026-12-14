@@ -2,6 +2,7 @@
 // Vitrine editorial de cursos: hero em destaque, continuação de progresso e seções por trilha.
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { cursosRestritosVisiveis, semRestritosOcultos } from '@/lib/acesso/restritos'
+import { percentualDoCurso } from '@/lib/progresso/percentual'
 
 export type CursoCard = {
   id: string
@@ -71,11 +72,13 @@ export async function carregarBibliotecaCursos(): Promise<DadosBibliotecaCursos>
   const progressoMap = new Map<string, number>()
   const ultimoAcessoMap = new Map<string, string>()
   if (uid) {
-    const { data: aulasAssistidas } = await supabase
-      .from('aula_progresso')
-      .select('aula_id, concluida_em')
-      .eq('usuario_id', uid)
-      .eq('concluida', true)
+    const [{ data: aulasAssistidas }, { data: provas }, { data: aprovacoes }] = await Promise.all([
+      supabase.from('aula_progresso').select('aula_id, concluida_em').eq('usuario_id', uid).eq('concluida', true),
+      supabase.from('avaliacoes').select('id, curso_id').eq('publicado', true),
+      supabase.from('avaliacao_tentativas').select('avaliacao_id').eq('usuario_id', uid).eq('aprovado', true),
+    ])
+    // Prova pendente mantém o curso em "continuar", mesmo com todas as aulas feitas.
+    const aprovadas = new Set((aprovacoes ?? []).map(t => t.avaliacao_id))
 
     if (aulasAssistidas && aulasAssistidas.length > 0) {
       const aulaParaCurso = new Map<string, string>()
@@ -96,7 +99,11 @@ export async function carregarBibliotecaCursos(): Promise<DadosBibliotecaCursos>
 
       for (const [cursoId, { feitas, ultimo }] of cursoAulasFeitas) {
         const total = aulasPorCurso.get(cursoId)?.count ?? 0
-        if (total > 0) progressoMap.set(cursoId, Math.round((feitas / total) * 100))
+        const provasDoCurso = (provas ?? []).filter(p => p.curso_id === cursoId)
+        if (total > 0) progressoMap.set(cursoId, percentualDoCurso({
+          aulas: total, aulasFeitas: feitas,
+          provas: provasDoCurso.length, provasAprovadas: provasDoCurso.filter(p => aprovadas.has(p.id)).length,
+        }))
         if (ultimo) ultimoAcessoMap.set(cursoId, ultimo)
       }
     }

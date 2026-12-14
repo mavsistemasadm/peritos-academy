@@ -5,6 +5,7 @@
 // narrativo (feita/atual/pendente), nunca bloqueia acesso.
 import { criarClienteServidor } from '@/lib/supabase/server'
 import { cursosRestritosVisiveis, semRestritosOcultos } from '@/lib/acesso/restritos'
+import { soObrigatorios } from '@/lib/progresso/percentual'
 
 export type Marco = {
   id: string
@@ -88,7 +89,7 @@ export async function carregarJornada(): Promise<DadosJornada> {
   const etapaIds = etapas.map(e => e.id)
 
   const { data: missoesRaw } = etapaIds.length
-    ? await supabase.from('etapa_missoes').select('etapa_id, curso_id, ordem').in('etapa_id', etapaIds).order('ordem', { ascending: true })
+    ? await supabase.from('etapa_missoes').select('etapa_id, curso_id, ordem, obrigatorio').in('etapa_id', etapaIds).order('ordem', { ascending: true })
     : { data: [] as any[] }
   const missoes = missoesRaw ?? []
   const cursoIds = [...new Set(missoes.map(m => m.curso_id))]
@@ -209,8 +210,12 @@ export async function carregarJornada(): Promise<DadosJornada> {
     if (!missoesPorEtapa.has(m.etapa_id)) missoesPorEtapa.set(m.etapa_id, [])
     missoesPorEtapa.get(m.etapa_id)!.push(m.curso_id)
   }
+  // Só os obrigatórios fecham a etapa e são oferecidos como próximo: é a régua
+  // de `trilha_completa`, no banco. O opcional continua visível na trilha.
+  const obrigatoriosDaEtapa = (etapaId: string): string[] =>
+    soObrigatorios(missoes.filter(m => m.etapa_id === etapaId)).map(m => m.curso_id)
   function etapaCompleta(etapaId: string): boolean {
-    const cids = missoesPorEtapa.get(etapaId) ?? []
+    const cids = obrigatoriosDaEtapa(etapaId)
     return cids.length > 0 && cids.every(cursoCompleto)
   }
 
@@ -281,7 +286,7 @@ export async function carregarJornada(): Promise<DadosJornada> {
   function proximoDaTrilha(trilhaId: string): { cursoNome: string | null; aulaNome: string | null; aulaPosicao: number | null; href: string | null } {
     const es = (etapasPorTrilha.get(trilhaId) ?? []).slice().sort((a, b) => a.ordem - b.ordem)
     for (const e of es) {
-      const cids = missoesPorEtapa.get(e.id) ?? []
+      const cids = obrigatoriosDaEtapa(e.id)
       for (const cid of cids) {
         if (cursoCompleto(cid)) continue
         const info = cursoInfoPorId.get(cid)
@@ -322,7 +327,7 @@ export async function carregarJornada(): Promise<DadosJornada> {
   const trilhaPrincipalRow = trilhas.find(t => t.principal) ?? null
   const principalTemConteudo = trilhaPrincipalRow ? trilhaTemConteudo(trilhaPrincipalRow.id) : false
   const principalCompleta = trilhaPrincipalRow && trilhaTotalmentePreenchida(trilhaPrincipalRow.id)
-    ? trilhaCursosUnicos(trilhaPrincipalRow.id).every(cursoCompleto)
+    ? (etapasPorTrilha.get(trilhaPrincipalRow.id) ?? []).every(e => etapaCompleta(e.id))
     : false
   const seloConquistado = !!seloExcelenciaEm || principalCompleta
 
