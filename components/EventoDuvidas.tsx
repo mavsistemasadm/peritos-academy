@@ -26,6 +26,8 @@ export default function EventoDuvidas({ eventoId, logado, abertoAoPublico, urlLo
   abertoAoPublico: boolean
   urlLogin: string
 }) {
+  const [tipo, setTipo] = useState<'duvida' | 'caso'>('duvida')
+  const [citarNome, setCitarNome] = useState(true)
   const [texto, setTexto] = useState('')
   const [nome, setNome] = useState('')
   const [email, setEmail] = useState('')
@@ -67,8 +69,8 @@ export default function EventoDuvidas({ eventoId, logado, abertoAoPublico, urlLo
         if (!up.ok) { setErro(up.erro); setEtapa(null); return }
         anexo = { path: p.path, nome: arquivo.name, tipo, bytes: arquivo.size }
       }
-      setEtapa('Enviando a dúvida…')
-      const r = await enviarDuvida({ eventoId, texto, nome, email, anexo })
+      setEtapa(tipo === 'caso' ? 'Enviando o caso…' : 'Enviando a dúvida…')
+      const r = await enviarDuvida({ eventoId, texto, tipo, citarNome, nome, email, anexo })
       setEtapa(null)
       if (!r.ok) { setErro(r.erro); return }
       setEnviadas(n => n + 1)
@@ -80,28 +82,37 @@ export default function EventoDuvidas({ eventoId, logado, abertoAoPublico, urlLo
 
   return (
     <section id="duvida" ref={secao} className="ev-duvidas">
-      <span className="ev-duvidas-eyebrow">Live de tira-dúvidas</span>
-      <h2>Mande a sua dúvida <span className="grad-txt">antes da live.</span></h2>
+      <span className="ev-duvidas-eyebrow">Dúvida ou caso para a aula</span>
+      <h2>Mande antes, <span className="grad-txt">eu respondo ao vivo.</span></h2>
       <p className="ev-duvidas-sub">
-        Escreva com calma o que você quer perguntar. Se ajudar, anexe o documento, a planilha ou um print
-        (até 20 MB). Eu leio antes e respondo ao vivo.
+        Escreva com calma a sua dúvida, ou conte o caso que você quer ver analisado na aula. Se ajudar,
+        anexe o documento, a planilha ou um print (até 20 MB). Eu leio tudo antes e levo para a live.
       </p>
 
       {precisaDeConta ? (
-        <a className="btn btn-primario" href={urlLogin}>Entrar para mandar a dúvida</a>
+        <a className="btn btn-primario" href={urlLogin}>Entrar para mandar</a>
       ) : (
         <>
           {enviadas > 0 && (
             <p className="ev-duvidas-ok" role="status">
               <IconeCheck size={15} strokeWidth={2.6} />
               <span>
-                <b>{enviadas === 1 ? 'Recebi a sua dúvida.' : `Recebi as suas ${enviadas} dúvidas.`}</b>{' '}
-                Ela entra na pauta da live. Tem outra? Pode mandar aqui embaixo.
+                <b>{enviadas === 1 ? 'Recebi.' : `Recebi os seus ${enviadas} envios.`}</b>{' '}
+                Entra na pauta da aula. Tem mais alguma coisa? Pode mandar aqui embaixo.
               </span>
             </p>
           )}
 
           <form className="ev-duvidas-forma" onSubmit={enviar}>
+            <div className="ev-duvidas-tipos" role="radiogroup" aria-label="O que você quer mandar">
+              <button type="button" role="radio" aria-checked={tipo === 'duvida'} className={tipo === 'duvida' ? 'sel' : ''} onClick={() => setTipo('duvida')}>
+                <b>Dúvida</b><span>Uma pergunta sobre cálculo, laudo ou perícia</span>
+              </button>
+              <button type="button" role="radio" aria-checked={tipo === 'caso'} className={tipo === 'caso' ? 'sel' : ''} onClick={() => setTipo('caso')}>
+                <b>Caso para análise</b><span>Um processo real que você quer ver analisado na aula</span>
+              </button>
+            </div>
+
             {!logado && (
               <div className="ev-duvidas-dupla">
                 <label className="ev-campo">
@@ -116,12 +127,14 @@ export default function EventoDuvidas({ eventoId, logado, abertoAoPublico, urlLo
             )}
 
             <label className="ev-campo">
-              <span>Sua dúvida</span>
+              <span>{tipo === 'caso' ? 'O caso' : 'Sua dúvida'}</span>
               <textarea
                 value={texto}
                 onChange={e => setTexto(e.target.value)}
                 required minLength={3} maxLength={4000} rows={5}
-                placeholder="Ex.: No laudo de revisão de contrato bancário, como eu trato a capitalização quando o contrato não fala em taxa anual?"
+                placeholder={tipo === 'caso'
+                  ? 'Ex.: Fui nomeado numa revisão de financiamento de veículo. O contrato prevê tarifa de cadastro e seguro embutido, e o juiz pediu para apurar o indébito. Por onde eu começo?'
+                  : 'Ex.: No laudo de revisão de contrato bancário, como eu trato a capitalização quando o contrato não fala em taxa anual?'}
               />
             </label>
 
@@ -137,11 +150,19 @@ export default function EventoDuvidas({ eventoId, logado, abertoAoPublico, urlLo
                 : <small>Opcional. Imagem, PDF, Word, Excel ou texto, até 20 MB.</small>}
             </div>
 
+            <label className="ev-duvidas-citar">
+              <input type="checkbox" checked={citarNome} onChange={e => setCitarNome(e.target.checked)} />
+              <span>
+                <b>Pode dizer o meu nome na aula</b>
+                <small>{citarNome ? 'Na live, eu digo quem mandou.' : 'Na live, eu leio sem dizer quem mandou.'}</small>
+              </span>
+            </label>
+
             {erro && <p className="ev-erro" role="alert">{erro}</p>}
             <button type="submit" className="btn btn-primario" disabled={pendente}>
-              {pendente ? (etapa ?? 'Enviando…') : enviadas > 0 ? 'Mandar outra dúvida' : 'Mandar minha dúvida'}
+              {pendente ? (etapa ?? 'Enviando…') : tipo === 'caso' ? 'Mandar o caso' : enviadas > 0 ? 'Mandar outra dúvida' : 'Mandar minha dúvida'}
             </button>
-            <p className="ev-forma-rodape">Só quem conduz a live vê a sua dúvida e o arquivo.</p>
+            <p className="ev-forma-rodape">Só quem conduz a aula vê o que você mandou e o arquivo.</p>
           </form>
         </>
       )}

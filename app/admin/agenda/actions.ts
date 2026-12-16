@@ -8,6 +8,7 @@ import { deBrasiliaParaISO, somarSemanasEmBrasilia } from '@/lib/evento/relogio'
 import { enviarEmailConvidado } from '@/lib/email/enviarConvidado'
 import { emailEvento } from '@/lib/email/templates/evento'
 import { dadosDoEmail, type EventoParaEmail } from '@/lib/evento/email'
+import { publicarNosGrupos } from '@/lib/whatsapp/grupos'
 import { anunciarEventoNucleo, contarAudienciaDoEvento, type ResultadoAnuncio } from '@/lib/evento/anunciar'
 
 type Resultado = { ok: true; id?: string } | { ok: false; erro: string }
@@ -22,6 +23,7 @@ function revalidar(id?: string) {
   revalidatePath('/admin/agenda')
   if (id) revalidatePath(`/admin/agenda/${id}`)
   revalidatePath('/agenda')
+  revalidatePath('/ao-vivo')
   revalidatePath('/comunidade')
   revalidatePath('/')
 }
@@ -262,9 +264,40 @@ export async function contarAudienciaEvento(id: string): Promise<number> {
   return contarAudienciaDoEvento(id)
 }
 
-export async function anunciarEvento(id: string): Promise<ResultadoAnuncio> {
+/** Os grupos de WhatsApp que recebem o convite, para a tela dizer ANTES do clique. */
+export async function gruposDoAnuncio(): Promise<string[]> {
+  if (!(await checarPermissao())) return []
+  const { data } = await criarClienteServico().from('whatsapp_grupos').select('nome').eq('ativo', true)
+  return (data ?? []).map(g => g.nome)
+}
+
+/**
+ * O anúncio do admin também vai para os grupos de WhatsApp ativos (pedido do
+ * dono, 16/12/2026: o grupo dos Membros Fundadores recebe o link da aula e o
+ * convite para mandar dúvida). Antes, só o Jarvis publicava nos grupos.
+ *
+ * ⚠️ Só evento para TODOS vai ao grupo. Mentoria de turma fechada no grupo
+ * geral seria convite para uma sala que responde 404 a quem clica.
+ *
+ * O grupo sai ANTES dos emails: o laço dos emails leva minutos (pausa do
+ * Resend) e pode bater no teto da função; o grupo é uma mensagem só.
+ * `avisar_grupos` liga o "é hoje" e o "estamos ao vivo" do cron.
+ */
+export async function anunciarEvento(id: string): Promise<ResultadoAnuncio & { grupos?: string[] }> {
   if (!(await checarPermissao())) return { ok: false, erro: 'Sem permissão.' }
+
+  const sb = criarClienteServico()
+  const { data: ev } = await sb.from('eventos')
+    .select('id, slug, titulo, inicia_em, descricao, tipo, apresentador_nome, textos_email, recebe_duvidas, publicado, visibilidade')
+    .eq('id', id).maybeSingle()
+  let grupos: string[] = []
+  if (ev?.publicado && ev.slug && ev.inicia_em && ev.visibilidade === 'todos') {
+    await sb.from('eventos').update({ avisar_grupos: true }).eq('id', id)
+    const g = await publicarNosGrupos(ev, 'anuncio')
+    grupos = g.resultados.filter(x => x.enviado).map(x => x.grupo)
+  }
+
   const r = await anunciarEventoNucleo(id)
   if (r.ok) revalidar(id)
-  return r
+  return r.ok ? { ...r, grupos } : r
 }

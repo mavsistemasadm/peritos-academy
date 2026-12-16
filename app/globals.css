@@ -1883,6 +1883,28 @@ body.teatro .trilho-aulas{display:none}
 .pagina-agenda .contagem .horas{white-space:nowrap}
 
 /* ---------- GRAVAÇÕES ---------- */
+/* ---- Ao vivo (16/12/2026): dúvida ou caso, aula no ar, acervo ---- */
+.pagina-agenda .hero-sub{margin-top:var(--s-2);font-size:15px;line-height:1.55;color:var(--cinza-claro);max-width:560px}
+.pagina-agenda .prox-duvida{margin-top:var(--s-3);font-size:13.5px;line-height:1.5;color:var(--cinza)}
+.pagina-agenda .contagem .rot.agora{color:var(--verde);font-size:14px;letter-spacing:.12em}
+.pagina-agenda .ev-acao{display:flex;gap:8px;align-items:center}
+@media(max-width:640px){.pagina-agenda .ev-acao{flex-direction:column;align-items:stretch}}
+.pagina-agenda .sem-proxima{
+  border:1px solid var(--linha-suave);border-radius:20px;padding:var(--s-5);
+  background:radial-gradient(120% 140% at 0% 0%,rgba(32,217,166,.08),transparent 60%),linear-gradient(165deg,#0E1210,#0A0D0B);
+}
+.pagina-agenda .sem-proxima b{display:block;font-size:20px;font-weight:700;letter-spacing:-.01em;margin-bottom:8px}
+.pagina-agenda .sem-proxima p{font-size:14.5px;line-height:1.6;color:var(--cinza-claro);max-width:640px}
+.pagina-agenda .acervo{margin-top:var(--s-6)}
+.pagina-agenda .acervo-cab{display:flex;flex-direction:column;gap:var(--s-3);margin-bottom:var(--s-4)}
+.pagina-agenda .acervo-cab .dia-cab{margin-bottom:0}
+.pagina-agenda .acervo-busca{
+  width:100%;max-width:420px;font:inherit;font-size:14.5px;color:var(--creme);
+  background:rgba(0,0,0,.35);border:1px solid var(--linha);border-radius:999px;padding:10px 16px;outline:none;
+}
+.pagina-agenda .acervo-busca:focus{border-color:rgba(32,217,166,.5)}
+@media(max-width:640px){.pagina-agenda .acervo-busca{font-size:16px}}
+.pagina-agenda .acervo-vazio{font-size:14px;color:var(--cinza);padding:var(--s-3) 0}
 .pagina-agenda .gravs{display:grid;grid-template-columns:repeat(3,1fr);gap:var(--s-4)}
 @media(max-width:860px){.pagina-agenda .gravs{grid-template-columns:1fr}}
 .pagina-agenda .grav{
@@ -7022,6 +7044,23 @@ body:has(.pagina-anamnese) .rodape-global{display:none}
 }
 .pagina-evento .ev-duvidas textarea::placeholder{color:#6C736D}
 .pagina-evento .ev-duvidas textarea:focus{border-color:rgba(32,217,166,.5)}
+.pagina-evento .ev-duvidas-tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:var(--s-3)}
+@media(max-width:600px){.pagina-evento .ev-duvidas-tipos{grid-template-columns:1fr}}
+.pagina-evento .ev-duvidas-tipos button{
+  display:flex;flex-direction:column;gap:4px;text-align:left;font:inherit;color:var(--creme);cursor:pointer;
+  background:rgba(0,0,0,.3);border:1px solid var(--linha);border-radius:12px;padding:12px 14px;transition:border-color .2s,background .2s;
+}
+.pagina-evento .ev-duvidas-tipos button b{font-size:14.5px}
+.pagina-evento .ev-duvidas-tipos button span{font-size:12.5px;color:var(--cinza);line-height:1.4}
+.pagina-evento .ev-duvidas-tipos button.sel{border-color:rgba(32,217,166,.6);background:rgba(32,217,166,.08)}
+.pagina-evento .ev-duvidas-tipos button.sel b{color:var(--verde)}
+.pagina-evento .ev-duvidas-citar{display:flex;align-items:flex-start;gap:10px;margin:var(--s-2) 0 var(--s-3);cursor:pointer}
+.pagina-evento .ev-duvidas-citar input{margin-top:3px;accent-color:var(--verde);width:16px;height:16px}
+.pagina-evento .ev-duvidas-citar span{display:flex;flex-direction:column;gap:2px}
+.pagina-evento .ev-duvidas-citar b{font-size:14px;font-weight:600}
+.pagina-evento .ev-duvidas-citar small{font-size:12.5px;color:var(--cinza)}
+.pagina-evento .ev-painel-selo.caso{color:var(--lima);border-color:rgba(221,247,132,.35)}
+.pagina-evento .ev-painel-selo.anonimo{color:var(--cinza-claro)}
 .pagina-evento .ev-duvidas-anexo{display:flex;align-items:center;flex-wrap:wrap;gap:10px 14px;margin:var(--s-2) 0}
 .pagina-evento .ev-duvidas-anexo input[type=file]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
 .pagina-evento .ev-duvidas-anexo label.btn{cursor:pointer}
@@ -7056,6 +7095,8 @@ body:has(.pagina-anamnese) .rodape-global{display:none}
 .pagina-admin .pnl-duv-num{font-size:12px;font-weight:700;color:var(--verde)}
 .pagina-admin .pnl-duv-selo{font-size:11px;font-weight:650;padding:2px 8px;border-radius:999px;color:var(--cinza-claro);background:rgba(255,255,255,.06)}
 .pagina-admin .pnl-duv-selo.aluno{color:var(--verde);background:rgba(32,217,166,.12)}
+.pagina-admin .pnl-duv-selo.caso{color:var(--lima);background:rgba(221,247,132,.12)}
+.pagina-admin .pnl-duv-selo.anonimo{color:var(--cinza-claro);background:rgba(255,255,255,.04)}
 .pagina-admin .pnl-duv-meta{font-size:12px;color:var(--cinza)}
 .pagina-admin .pnl-duv-texto{margin:0 0 12px;font-size:15.5px;line-height:1.6;color:var(--creme);white-space:pre-wrap;word-break:break-word}
 .pagina-admin .pnl-duv-acoes{display:flex;align-items:center;flex-wrap:wrap;gap:8px}

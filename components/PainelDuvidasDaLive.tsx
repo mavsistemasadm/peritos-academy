@@ -92,6 +92,8 @@ export default function PainelDuvidasDaLive({ eventoId }: { eventoId: string }) 
               <span className="ev-painel-num">#{d.numero}</span>
               <b>{d.nome}</b>
               <span className={`ev-painel-selo${d.ehAluno ? ' aluno' : ''}`}>{d.ehAluno ? 'Aluno' : 'Convidado'}</span>
+              {d.tipo === 'caso' && <span className="ev-painel-selo caso">Caso</span>}
+              {!d.citarNome && <span className="ev-painel-selo anonimo">Não citar o nome</span>}
               <span className="ev-painel-meta">{d.email} · {hora(d.criadaEm)}</span>
             </div>
             <p className="ev-painel-texto">{d.texto}</p>

@@ -84,7 +84,7 @@ export default function NavPlataforma({ dados, ativo }: { dados: DadosNav; ativo
             <a href="/comunidade" data-tour="nav-comunidade" className={ativo === 'comunidade' ? 'ativo' : undefined} aria-current={ativo === 'comunidade' ? 'page' : undefined}>Comunidade</a>
           )}
           {d.agendaAtiva && (
-            <a href="/agenda" data-tour="nav-agenda" className={ativo === 'agenda' ? 'ativo' : undefined} aria-current={ativo === 'agenda' ? 'page' : undefined}>Agenda</a>
+            <a href="/ao-vivo" data-tour="nav-agenda" className={ativo === 'agenda' ? 'ativo' : undefined} aria-current={ativo === 'agenda' ? 'page' : undefined}>Ao vivo</a>
           )}
           {d.desafiosAtivos && (
             <a href="/desafios" className={ativo === 'desafios' ? 'ativo' : undefined} aria-current={ativo === 'desafios' ? 'page' : undefined}>Desafios</a>

@@ -1187,6 +1187,37 @@ plataforma são outros) e **confirmados pelo dono** em 01/12/2026.
   e a PONTUAÇÃO NO CRC. Mudou a regra aqui, muda lá, e a Central de Ajuda do
   Nexus (`lib/ajuda/conteudo/academy.ts`).
 
+## A seção "Ao vivo" — 2026-12-16
+
+**Regra permanente.** A Agenda virou **"Ao vivo"** (`/ao-vivo`; `/agenda`
+redireciona, porque está em email já enviado e link de grupo). É o lugar das
+aulas ao vivo recorrentes: no topo a aula no ar (ou a próxima), com
+**"Enviar dúvida ou caso"**; embaixo o **acervo** das gravadas, sempre visível
+e com busca. O card do acervo leva a `/evento/{slug}` (player embutido), nunca
+ao YouTube cru. Mesmo portão de antes: acesso completo.
+
+- **Dúvida só com aula marcada** (decisão do dono): não existe caixa geral. O
+  formulário é o de `/evento/{slug}#duvida` e fecha no fim da transmissão.
+- `evento_duvidas.tipo` (`duvida` | `caso`) e `citar_nome` (o aluno diz se o
+  nome pode ser dito ao vivo). O painel de quem conduz mostra "Caso" e
+  "Não citar o nome".
+- **Aula ao vivo e plantão nascem recebendo dúvidas**: trigger
+  `trg_evento_nasce_recebendo_duvidas`, só no INSERT. ⚠️ Ele vence um
+  `tiraDuvidas:false` do Jarvis na criação; desligar é no editor depois.
+- **O anúncio convida a mandar**: com `recebe_duvidas`, o sino (e o celular,
+  pelo Nexus) diz "Aula ao vivo marcada... Mande sua dúvida ou caso" e abre em
+  `#duvida` (`notificar_anuncio_evento`).
+- **"Enviar anúncio" do admin também publica nos grupos de WhatsApp ativos**
+  (`whatsapp_grupos.ativo`; em 16/12/2026 só "Membros Fundadores Peritos
+  Academy"), com o link da aula e o convite para a dúvida, e liga
+  `avisar_grupos` (o "é hoje" e o "estamos ao vivo" do cron). ⚠️ **Só evento
+  com visibilidade `todos`**: mentoria fechada no grupo geral seria convite
+  para um 404. O grupo sai antes do laço de emails.
+- No WhatsApp, "plantão" vem do **tipo**, não de `recebe_duvidas` (senão toda
+  aula viraria "plantão de tira-dúvidas").
+- Gravação embutida só do YouTube (`idDoYoutube`). Gravação do Panda ainda abre
+  como link: decidir junto com a ida da transmissão para o Panda Live.
+
 ## Tabelas principais
 - `perfis` (usuário: nome, slug, bio, cidade, estado, telefone, email_publico, mostrar_tel, mostrar_email, perfil_publico, foto_url, xp, nivel, moedas, titulo, `status` ativo/suspenso/banido — ver seção Usuários; `tour_visto_em` timestamptz nullable — ver seção Tour guiado; `migrado_de`/`migrado_em`/`boas_vindas_migrado_em` — aluno importado em lote, ver seção Migração de alunos da Ensinio)
 - `cursos` (com `restrito` — turma fechada, ver seção própria), `modulos`, `aulas`, `aula_progresso` (tem coluna `concluida` bool, default `false` desde 2026-07-14 — não existe tabela `aula_concluida`, nunca criar código que a referencie; toda leitura precisa filtrar `.eq('concluida', true)`, existência de linha não implica concluída, ver seção Progressão sequencial), `aula_anotacoes`, `material_downloads` (rastreio de download por aluno, ver Progressão sequencial)

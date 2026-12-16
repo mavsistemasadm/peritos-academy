@@ -25,13 +25,14 @@ export default async function PaginaDuvidasDaLive({ params }: { params: Promise<
   if (!ev) notFound()
 
   const { data } = await sb.from('evento_duvidas')
-    .select('id, usuario_id, nome, email, texto, anexo_path, anexo_nome, anexo_tipo, anexo_bytes, status, respondida_em, criado_em')
+    .select('id, usuario_id, nome, email, texto, anexo_path, anexo_nome, anexo_tipo, anexo_bytes, status, respondida_em, criado_em, tipo, citar_nome')
     .eq('evento_id', id).order('criado_em', { ascending: true })
 
   const duvidas: DuvidaAdmin[] = (data ?? []).map(d => ({
     id: d.id, ehAluno: !!d.usuario_id, nome: d.nome, email: d.email, texto: d.texto,
     anexo: d.anexo_path ? { nome: d.anexo_nome || 'anexo', tipo: d.anexo_tipo || '', bytes: d.anexo_bytes || 0 } : null,
     respondida: d.status === 'respondida', respondidaEm: d.respondida_em, criadaEm: d.criado_em,
+    tipo: d.tipo === 'caso' ? 'caso' : 'duvida', citarNome: d.citar_nome !== false,
   }))
 
   return (

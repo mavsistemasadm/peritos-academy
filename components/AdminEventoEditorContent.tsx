@@ -6,7 +6,7 @@ import type { FormEvent, ChangeEvent } from 'react'
 import { useRouter } from 'next/navigation'
 import type { EventoAdmin } from '@/lib/queries/admin-agenda'
 import type { CursoPicker } from '@/lib/queries/admin-trilhas'
-import { atualizarEvento, uploadThumbEvento, alternarPublicacaoEvento, excluirEvento, anunciarEvento, contarAudienciaEvento } from '@/app/admin/agenda/actions'
+import { atualizarEvento, uploadThumbEvento, alternarPublicacaoEvento, excluirEvento, anunciarEvento, contarAudienciaEvento, gruposDoAnuncio } from '@/app/admin/agenda/actions'
 import { IconeChevronLeft, IconeLink, IconeSend, IconeEye, IconeDownload, IconeMegaphone } from '@/components/Icones'
 import { useAdminToast, AdminToastContainer } from '@/components/AdminToast'
 import AdminConfirmacao from '@/components/AdminConfirmacao'
@@ -244,24 +244,33 @@ function AnunciarBloco({ evento, toast }: {
   toast: ReturnType<typeof useAdminToast>
 }) {
   const [publico, setPublico] = useState<number | null>(null)
+  const [grupos, setGrupos] = useState<string[]>([])
   const [pendente, start] = useTransition()
 
   useEffect(() => {
     if (!evento.publicado) return
     contarAudienciaEvento(evento.id).then(setPublico).catch(() => setPublico(null))
+    gruposDoAnuncio().then(setGrupos).catch(() => setGrupos([]))
   }, [evento.id, evento.publicado])
+
+  // Só evento para todos vai ao grupo (ver anunciarEvento).
+  const vaiAoGrupo = evento.visibilidade === 'todos' && grupos.length > 0
+  const nomesGrupos = grupos.join(', ')
 
   function onAnunciar() {
     const quantos = publico ?? 0
     if (!confirm(
       `Enviar o anúncio de "${evento.titulo}" para ${quantos} aluno${quantos === 1 ? '' : 's'}?\n\n`
-      + 'Cada um recebe um email e uma notificação no sino. Email não tem desfazer.',
+      + 'Cada um recebe um email e uma notificação no sino.'
+      + (vaiAoGrupo ? ` O convite também vai para o WhatsApp: ${nomesGrupos}.` : '')
+      + ' Email e WhatsApp não têm desfazer.',
     )) return
 
     start(async () => {
       const r = await anunciarEvento(evento.id)
       if (!r.ok) toast.erro(r.erro)
-      else toast.sucesso(`Anúncio enviado para ${r.enviados} de ${r.total} alunos.`)
+      else toast.sucesso(`Anúncio enviado para ${r.enviados} de ${r.total} alunos`
+        + (r.grupos?.length ? ` e para o WhatsApp (${r.grupos.join(', ')}).` : '.'))
     })
   }
 
@@ -289,7 +298,8 @@ function AnunciarBloco({ evento, toast }: {
               + '"Alunos do curso" com um curso escolhido.'
             : `${publico} aluno${publico === 1 ? '' : 's'} ${publico === 1 ? 'receberia' : 'receberiam'} `
               + 'um email e uma notificação no sino, com o link para reservar. Quem já desligou os emails no '
-              + 'perfil fica de fora.'}
+              + 'perfil fica de fora.'
+              + (vaiAoGrupo ? ` O convite também vai para o grupo de WhatsApp: ${nomesGrupos}.` : '')}
       </p>
       {!semPublico && (
         <div className="pnl-editor-cab-acoes" style={{ marginTop: 12 }}>

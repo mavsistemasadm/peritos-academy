@@ -524,7 +524,7 @@ export default function EventoPublicoContent({ ev }: { ev: EventoPublico }) {
               : <span>peritos<small>academy</small></span>}
           </a>
           {ev.logado
-            ? <a className="ev-topo-link" href="/agenda">Ver a agenda completa <IconeChevronRight size={13} strokeWidth={2.4} /></a>
+            ? <a className="ev-topo-link" href="/ao-vivo">Ver todas as aulas ao vivo <IconeChevronRight size={13} strokeWidth={2.4} /></a>
             : <a className="ev-topo-link" href={urlLogin(ev.slug, false)}>Entrar <IconeChevronRight size={13} strokeWidth={2.4} /></a>}
         </div>
       </header>
@@ -640,7 +640,7 @@ export default function EventoPublicoContent({ ev }: { ev: EventoPublico }) {
                 )}
 
                 {ev.estado === 'encerrado' && (
-                  <a className="btn btn-fantasma" href="/agenda">Ver os próximos eventos</a>
+                  <a className="btn btn-fantasma" href="/ao-vivo">Ver as próximas aulas</a>
                 )}
 
                 {/* Atalho de quem conduz para o painel das dúvidas, lá embaixo. */}

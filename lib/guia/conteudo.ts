@@ -29,7 +29,7 @@ export const CAPITULOS: CapituloGuia[] = [
           'Início: sua central de comando, com a próxima aula, progresso e recomendações.',
           'Conteúdos: dropdown com Trilhas (sua jornada), Biblioteca de cursos e Planilhas e modelos.',
           'Comunidade: dúvidas, casos e vitórias compartilhados com outros peritos.',
-          'Agenda: encontros ao vivo e gravações disponíveis.',
+          'Ao vivo: a próxima aula, sua dúvida ou caso para ela, e as aulas gravadas.',
           'Desafios: casos periciais reais para praticar e receber feedback.',
         ],
       },
@@ -183,18 +183,25 @@ export const CAPITULOS: CapituloGuia[] = [
   {
     id: 'agenda',
     numero: 7,
-    titulo: 'Agenda e encontros',
+    titulo: 'Aulas ao vivo',
     secoes: [
       {
-        titulo: 'Encontros ao vivo',
+        titulo: 'A próxima aula',
         paragrafos: [
-          'Veja os próximos encontros ao vivo com especialistas e reserve seu lugar com um clique. Durante a transmissão, o evento aparece marcado como Ao vivo.',
+          'Na seção Ao vivo, no menu, fica a próxima aula marcada, com a contagem regressiva e o botão para reservar o seu lugar. Durante a transmissão, ela aparece marcada como Ao vivo agora, e você entra com um clique.',
         ],
       },
       {
-        titulo: 'Gravações',
+        titulo: 'Dúvida ou caso para a aula',
         paragrafos: [
-          'Encontros que foram gravados ficam disponíveis para assistir depois, na mesma página da Agenda.',
+          'Quando a próxima aula é marcada, você recebe o aviso e já pode mandar a sua dúvida ou o caso que quer ver analisado, pelo botão Enviar dúvida ou caso. Dá para anexar documento, planilha ou print, de até 20 MB, e escolher se o seu nome pode ser dito na aula.',
+          'O envio fica aberto até o fim da transmissão.',
+        ],
+      },
+      {
+        titulo: 'Aulas gravadas',
+        paragrafos: [
+          'As aulas ficam gravadas na mesma seção, para você assistir quando quiser.',
         ],
       },
     ],

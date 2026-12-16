@@ -138,7 +138,7 @@ export async function POST(request: NextRequest) {
       aberto_ao_publico: corpo.abertoAoPublico === true,
       // Live de tira-dúvidas: a página recebe a dúvida antes, com anexo, e o
       // convite e os lembretes chamam para mandar. Plantão já nasce assim.
-      recebe_duvidas: corpo.tiraDuvidas === true || (corpo.tiraDuvidas !== false && tipo === 'plantao'),
+      recebe_duvidas: corpo.tiraDuvidas === true || (corpo.tiraDuvidas !== false && (tipo === 'plantao' || tipo === 'aula_ao_vivo')),
       publicado: true,
     }).select('id, slug, inicia_em').single()
     if (error) return NextResponse.json({ ok: false, erro: error.message }, { status: 400 })
@@ -160,13 +160,13 @@ export async function POST(request: NextRequest) {
     if (!id) return NextResponse.json({ ok: true, evento: null, total: 0, abertas: 0, duvidas: [] })
     const [{ data: ev }, { data: ds }] = await Promise.all([
       sb.from('eventos').select('id, titulo, inicia_em, recebe_duvidas').eq('id', id).maybeSingle(),
-      sb.from('evento_duvidas').select('nome, texto, anexo_nome, status, criado_em, usuario_id').eq('evento_id', id).order('criado_em'),
+      sb.from('evento_duvidas').select('nome, texto, anexo_nome, status, criado_em, usuario_id, tipo, citar_nome').eq('evento_id', id).order('criado_em'),
     ])
     const lista = ds ?? []
     return NextResponse.json({
       ok: true, evento: ev, total: lista.length, abertas: lista.filter(d => d.status === 'aberta').length,
       pagina: `${SITE_URL}/admin/agenda/${id}/duvidas`,
-      duvidas: lista.map(d => ({ nome: d.nome, aluno: !!d.usuario_id, texto: d.texto.slice(0, 400), anexo: d.anexo_nome, respondida: d.status === 'respondida' })),
+      duvidas: lista.map(d => ({ nome: d.nome, aluno: !!d.usuario_id, tipo: d.tipo, citarNome: d.citar_nome, texto: d.texto.slice(0, 400), anexo: d.anexo_nome, respondida: d.status === 'respondida' })),
     })
   }
 

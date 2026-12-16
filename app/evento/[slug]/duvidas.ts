@@ -102,6 +102,10 @@ export type ResultadoDuvida = { ok: true } | { ok: false; erro: string }
 export async function enviarDuvida(entrada: {
   eventoId: string
   texto: string
+  /** 'duvida' ou 'caso' (o processo concreto para analisar na aula). */
+  tipo?: 'duvida' | 'caso'
+  /** O aluno deixa dizer o nome dele ao vivo? */
+  citarNome?: boolean
   nome?: string
   email?: string
   anexo?: { path: string; nome: string; tipo: string; bytes: number } | null
@@ -110,7 +114,8 @@ export async function enviarDuvida(entrada: {
   if (!ev) return { ok: false, erro: 'Esta live não está recebendo dúvidas agora.' }
 
   const texto = (entrada.texto || '').trim()
-  if (texto.length < 3) return { ok: false, erro: 'Escreva a sua dúvida.' }
+  const tipo = entrada.tipo === 'caso' ? 'caso' : 'duvida'
+  if (texto.length < 3) return { ok: false, erro: tipo === 'caso' ? 'Conte o caso.' : 'Escreva a sua dúvida.' }
   if (texto.length > 4000) return { ok: false, erro: 'A dúvida passou de 4.000 caracteres. Resuma o essencial.' }
 
   const quem = await autor(ev, entrada.nome, entrada.email)
@@ -123,7 +128,7 @@ export async function enviarDuvida(entrada: {
   const { count } = await sb.from('evento_duvidas').select('id', { count: 'exact', head: true })
     .eq('evento_id', ev.id).eq('email', quem.email)
   if ((count ?? 0) >= MAX_POR_PESSOA) {
-    return { ok: false, erro: `Você já mandou ${MAX_POR_PESSOA} dúvidas para esta live. Traga as outras no chat, ao vivo.` }
+    return { ok: false, erro: `Você já mandou ${MAX_POR_PESSOA} envios para esta aula. Traga as outras no chat, ao vivo.` }
   }
 
   let anexo: { anexo_path: string; anexo_nome: string; anexo_tipo: string; anexo_bytes: number } | null = null
@@ -140,7 +145,8 @@ export async function enviarDuvida(entrada: {
   }
 
   const { error } = await sb.from('evento_duvidas').insert({
-    evento_id: ev.id, usuario_id: quem.usuarioId, nome: quem.nome, email: quem.email, texto, ...(anexo || {}),
+    evento_id: ev.id, usuario_id: quem.usuarioId, nome: quem.nome, email: quem.email, texto,
+    tipo, citar_nome: entrada.citarNome !== false, ...(anexo || {}),
   })
   if (error) {
     console.error('[dúvida evento] falhou:', error)

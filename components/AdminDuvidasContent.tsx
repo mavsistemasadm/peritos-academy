@@ -20,6 +20,8 @@ export type DuvidaAdmin = {
   respondida: boolean
   respondidaEm: string | null
   criadaEm: string
+  tipo: 'duvida' | 'caso'
+  citarNome: boolean
 }
 
 type Filtro = 'abertas' | 'respondidas' | 'todas'
@@ -133,6 +135,8 @@ export default function AdminDuvidasContent({ evento, duvidas }: {
                 <span className="pnl-duv-num">#{ordem.get(d.id)}</span>
                 <b>{d.nome}</b>
                 <span className={`pnl-duv-selo${d.ehAluno ? ' aluno' : ''}`}>{d.ehAluno ? 'Aluno' : 'Convidado'}</span>
+                {d.tipo === 'caso' && <span className="pnl-duv-selo caso">Caso</span>}
+                {!d.citarNome && <span className="pnl-duv-selo anonimo">Não citar o nome</span>}
                 <span className="pnl-duv-meta">{d.email} · {hora(d.criadaEm)}</span>
               </div>
               <p className="pnl-duv-texto">{d.texto}</p>

@@ -21,6 +21,8 @@ export type Evento = {
   alvo_rotulo: string | null
   gravacao_url: string | null
   gravacao_thumb_url: string | null
+  /** A aula recebe dúvida ou caso antes (formulário em /evento/{slug}#duvida). */
+  recebe_duvidas: boolean
   visualizacoes: number
   confirmados_base: number
   confirmados: number      // base + reservas reais (via RPC)

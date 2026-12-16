@@ -24,6 +24,7 @@ export async function reservarLugar(eventoId: string, slugEvento?: string) {
   if (error && error.code !== '23505') return { ok: false, erro: error.message }
 
   revalidatePath('/agenda')
+  revalidatePath('/ao-vivo')
   if (slugEvento) revalidatePath(`/evento/${slugEvento}`)
   return { ok: true }
 }
@@ -88,5 +89,6 @@ export async function publicarEvento(ev: NovoEvento) {
   if (error) return { ok: false, erro: error.message }
 
   revalidatePath('/agenda')
+  revalidatePath('/ao-vivo')
   return { ok: true }
 }

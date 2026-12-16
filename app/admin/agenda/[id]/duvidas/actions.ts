@@ -41,6 +41,10 @@ export async function linkDoAnexo(id: string): Promise<{ ok: true; url: string }
 export type DuvidaDoPainel = {
   id: string; numero: number; nome: string; email: string; ehAluno: boolean; texto: string
   anexo: { nome: string; bytes: number } | null; respondida: boolean; criadaEm: string
+  /** 'duvida' ou 'caso' (processo para analisar na aula). */
+  tipo: 'duvida' | 'caso'
+  /** Pode dizer o nome ao vivo? Falso = ler sem dizer quem mandou. */
+  citarNome: boolean
 }
 
 /** As dúvidas de uma live, para o painel de quem conduz na própria página do
@@ -49,7 +53,7 @@ export async function listarDuvidas(eventoId: string): Promise<{ ok: true; duvid
   const admin = await obterAdminAtual()
   if (!temPermissao(admin, 'agenda')) return { ok: false, erro: 'Sem permissão.' }
   const { data, error } = await criarClienteServico().from('evento_duvidas')
-    .select('id, usuario_id, nome, email, texto, anexo_path, anexo_nome, anexo_bytes, status, criado_em')
+    .select('id, usuario_id, nome, email, texto, anexo_path, anexo_nome, anexo_bytes, status, criado_em, tipo, citar_nome')
     .eq('evento_id', eventoId).order('criado_em', { ascending: true })
   if (error) return { ok: false, erro: 'Não consegui carregar as dúvidas.' }
   return {
@@ -58,6 +62,7 @@ export async function listarDuvidas(eventoId: string): Promise<{ ok: true; duvid
       id: d.id, numero: i + 1, nome: d.nome, email: d.email, ehAluno: !!d.usuario_id, texto: d.texto,
       anexo: d.anexo_path ? { nome: d.anexo_nome || 'anexo', bytes: d.anexo_bytes || 0 } : null,
       respondida: d.status === 'respondida', criadaEm: d.criado_em,
+      tipo: d.tipo === 'caso' ? 'caso' : 'duvida', citarNome: d.citar_nome !== false,
     })),
   }
 }

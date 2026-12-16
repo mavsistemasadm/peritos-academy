@@ -7,7 +7,7 @@ import { reservarLugar, publicarEvento, type NovoEvento } from '@/app/agenda/act
 import type { DadosAgenda, Evento } from '@/lib/queries/agenda'
 import NavPlataforma from '@/components/NavPlataforma'
 import type { DadosNav } from '@/lib/queries/nav'
-import { IconeClose, IconeEye, IconeStar, IconeCalendarPlus, IconePlay, IconePlus, IconeCheck } from '@/components/Icones'
+import { IconeClose, IconeEye, IconeStar, IconeCalendarPlus, IconePlay, IconePlus, IconeCheck, IconeSend } from '@/components/Icones'
 import { AoVivo } from '@/components/Emblemas'
 
 const TZ = 'America/Sao_Paulo'
@@ -31,6 +31,7 @@ const TIPO_ESTILO: Record<Evento['tipo'], React.CSSProperties | undefined> = {
 // ---------- formatação de datas (sempre em Brasília) ----------
 const fmtHora = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, hour: '2-digit', minute: '2-digit' })
 const fmtDia = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' })
+const fmtDataCurta = new Intl.DateTimeFormat('pt-BR', { timeZone: TZ, day: '2-digit', month: '2-digit', year: 'numeric' })
 const fmtChaveDia = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' })
 
 const hora = (iso: string) => fmtHora.format(new Date(iso)).replace(':', 'h')
@@ -136,7 +137,12 @@ function LinhaEvento({ ev, vivo }: { ev: Evento; vivo: boolean }) {
           ? (ev.slug
               ? <a className="btn btn-primario" href={`/evento/${ev.slug}`}>Entrar agora</a>
               : <a className="btn btn-primario" href={ev.link_transmissao ?? '#'} target="_blank" rel="noreferrer">Entrar agora</a>)
-          : <BotaoReservar ev={ev} />}
+          : <>
+              {ev.recebe_duvidas && ev.slug && (
+                <a className="btn btn-fantasma duv" href={`/evento/${ev.slug}#duvida`}>Dúvida ou caso</a>
+              )}
+              <BotaoReservar ev={ev} />
+            </>}
       </div>
     </div>
   )
@@ -350,7 +356,17 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
   const [toast, setToast] = useState<string | null>(null)
   const raiz = useRef<HTMLDivElement>(null)
 
-  const heroEv = proximos[0] ?? null
+  // A aula que está no ar agora tem prioridade sobre a próxima: durante a
+  // live, o topo da seção é a porta de entrada dela.
+  const heroVivo = aoVivo.length > 0
+  const heroEv = aoVivo[0] ?? proximos[0] ?? null
+  const [busca, setBusca] = useState('')
+  const gravacoesVisiveis = useMemo(() => {
+    const q = busca.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim()
+    if (!q) return gravacoes
+    const norm = (t: string | null) => (t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+    return gravacoes.filter(g => norm(g.titulo).includes(q) || norm(g.descricao).includes(q) || norm(g.apresentador_nome).includes(q))
+  }, [busca, gravacoes])
   const heroQuando = heroEv ? rotuloDia(heroEv.inicia_em) : null
   const iniciais = (usuarioNome ?? 'PA').split(' ').map(p => p[0]).join('').slice(0, 2).toUpperCase()
 
@@ -380,17 +396,16 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
     return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v)
   }, [aoVivo, proximos])
 
-  const FILTROS = ['Tudo', 'Ao vivo e hoje', 'Dos meus cursos', 'Da minha turma', 'Gravações']
+  // "Gravações" saiu dos filtros: virou o acervo, sempre visível logo abaixo.
+  // "Da minha turma" saiu porque turma não existe no banco (era filtro vazio).
+  const FILTROS = ['Tudo', 'Ao vivo e hoje', 'Dos meus cursos']
   const filtraItem = (i: { ev: Evento; vivo: boolean }) => {
     if (filtro === 'Dos meus cursos') return i.ev.visibilidade === 'curso'
-    if (filtro === 'Da minha turma') return i.ev.visibilidade === 'turma'
     return true
   }
-  const diasVisiveis = filtro === 'Gravações' ? [] :
-    filtro === 'Ao vivo e hoje'
+  const diasVisiveis = filtro === 'Ao vivo e hoje'
       ? dias.filter(d => d.rotulo.hoje)
       : dias.map(d => ({ ...d, itens: d.itens.filter(filtraItem) })).filter(d => d.itens.length)
-  const mostraGravs = filtro === 'Tudo' || filtro === 'Gravações'
 
   function disparaToast(alcance: string) {
     setToast(`visível para ${alcance} · lembrete agendado`)
@@ -409,8 +424,9 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
         <div className="wrap">
           <div className="hero-cab">
             <div>
-              <span className="eyebrow">Agenda</span>
-              <h1>O que vem <span className="grad-txt">aí.</span></h1>
+              <span className="eyebrow">Ao vivo</span>
+              <h1>Aulas ao <span className="grad-txt">vivo.</span></h1>
+              <p className="hero-sub">A próxima aula, a sua dúvida ou caso para ela, e todas as aulas gravadas para assistir quando quiser.</p>
             </div>
             <span className="fuso">Horários de Brasília (GMT-3)</span>
           </div>
@@ -419,7 +435,9 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
             <div className="proximo reveal">
               <div className="prox-info">
                 <div className="selos">
-                  <span className="selo-tipo">{TIPO_ROTULO[heroEv.tipo]} · ao vivo</span>
+                  {heroVivo
+                    ? <span className="selo-vivo"><AoVivo size={10} />Ao vivo agora</span>
+                    : <span className="selo-tipo">{TIPO_ROTULO[heroEv.tipo]} · ao vivo</span>}
                   {heroEv.alvo_rotulo && (
                     <span className="selo-exclusivo">
                       <IconeStar size={11} strokeWidth={2.5} />
@@ -436,22 +454,48 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
                   </div>
                 )}
                 <div className="prox-acoes">
-                  <BotaoReservar ev={heroEv} primario />
-                  <a className="btn btn-fantasma" href={linkCalendario(heroEv)} target="_blank" rel="noreferrer">
-                    <IconeCalendarPlus size={14} strokeWidth={2} />
-                    Adicionar ao calendário
-                  </a>
+                  {heroVivo ? (
+                    <a className="btn btn-primario" href={heroEv.slug ? `/evento/${heroEv.slug}` : (heroEv.link_transmissao ?? '#')}>
+                      <IconePlay size={14} /> Entrar na aula
+                    </a>
+                  ) : (
+                    <>
+                      {heroEv.recebe_duvidas && heroEv.slug && (
+                        <a className="btn btn-primario" href={`/evento/${heroEv.slug}#duvida`}>
+                          <IconeSend size={14} strokeWidth={2} /> Enviar dúvida ou caso
+                        </a>
+                      )}
+                      <BotaoReservar ev={heroEv} primario={!(heroEv.recebe_duvidas && heroEv.slug)} />
+                      <a className="btn btn-fantasma" href={linkCalendario(heroEv)} target="_blank" rel="noreferrer">
+                        <IconeCalendarPlus size={14} strokeWidth={2} />
+                        Adicionar ao calendário
+                      </a>
+                    </>
+                  )}
                 </div>
+                {!heroVivo && heroEv.recebe_duvidas && (
+                  <p className="prox-duvida">
+                    Mande antes a sua dúvida, ou o caso que você quer ver analisado. Eu leio tudo e respondo ao vivo.
+                  </p>
+                )}
               </div>
               <div className="contagem">
-                <span className="rot">Começa em</span>
-                <Contagem alvoIso={heroEv.inicia_em} />
+                {heroVivo
+                  ? <span className="rot agora">Está acontecendo agora</span>
+                  : <><span className="rot">Começa em</span><Contagem alvoIso={heroEv.inicia_em} /></>}
                 <p className="quando num">
                   {heroQuando!.b} · {heroQuando!.resto} ·{' '}
                   <span className="horas">{hora(heroEv.inicia_em)} às {hora(new Date(+new Date(heroEv.inicia_em) + heroEv.duracao_seg * 1000).toISOString())}</span>
                 </p>
                 <p className="confirmados num"><b>{heroEv.confirmados}</b> colegas confirmados{heroEv.reservado && ' · você está dentro'}</p>
               </div>
+            </div>
+          )}
+
+          {!heroEv && (
+            <div className="sem-proxima reveal">
+              <b>A próxima aula será anunciada aqui.</b>
+              <p>Quando ela for marcada, você recebe o aviso no sino, no celular e por email, e já pode mandar a sua dúvida ou caso. Enquanto isso, as aulas gravadas estão logo abaixo.</p>
             </div>
           )}
         </div>
@@ -476,12 +520,27 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
             </div>
           ))}
 
-          {mostraGravs && gravacoes.length > 0 && (
-            <div className="dia-grupo reveal">
-              <div className="dia-cab"><span className="rot"><b>Gravações</b> · perdeu? assista</span></div>
+          {/* ============ ACERVO ============
+              Sempre visível, fora dos filtros: é o repositório das aulas, e
+              quem chega aqui procurando uma aula passada não pode depender de
+              achar a aba certa. O card leva à página da aula (player embutido,
+              com a aula em volta), não ao YouTube cru. */}
+          <div className="acervo reveal" id="gravadas">
+            <div className="acervo-cab">
+              <div className="dia-cab"><span className="rot"><b>Aulas gravadas</b> · assista quando quiser</span></div>
+              {gravacoes.length > 3 && (
+                <input className="acervo-busca" type="search" value={busca} onChange={e => setBusca(e.target.value)}
+                  placeholder="Buscar por tema, título ou professor" aria-label="Buscar nas aulas gravadas" />
+              )}
+            </div>
+            {gravacoes.length === 0 ? (
+              <p className="acervo-vazio">As aulas ao vivo ficam gravadas aqui, para você assistir quando quiser.</p>
+            ) : gravacoesVisiveis.length === 0 ? (
+              <p className="acervo-vazio">Nenhuma aula gravada com &quot;{busca}&quot;.</p>
+            ) : (
               <div className="gravs">
-                {gravacoes.map(g => (
-                  <a className="grav" key={g.id} href={g.gravacao_url ?? '#'}
+                {gravacoesVisiveis.map(g => (
+                  <a className="grav" key={g.id} href={g.slug ? `/evento/${g.slug}` : (g.gravacao_url ?? '#')}
                     style={g.gravacao_thumb_url
                       ? ({ ['--capa' as string]: `url('${g.gravacao_thumb_url}')` })
                       : ({ ['--capa' as string]: 'linear-gradient(150deg,#12241D,#0A0D0B)' })}>
@@ -493,13 +552,13 @@ export default function AgendaContent({ dados, nav }: { dados: DadosAgenda; nav:
                     </div>
                     <div className="grav-txt">
                       <b>{g.titulo}</b>
-                      <span className="num">{haQuanto(g.inicia_em)} · {g.visualizacoes} visualizações</span>
+                      <span className="num">{fmtDataCurta.format(new Date(g.inicia_em))} · {haQuanto(g.inicia_em)}</span>
                     </div>
                   </a>
                 ))}
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </section>
 

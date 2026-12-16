@@ -332,7 +332,7 @@ export default function ComunidadeContent({ dados, nav }: { dados: DadosComunida
                   <span className="selo-vivo"><span className="ponto" aria-hidden="true"></span>Ao vivo · hoje {fmtHora.format(new Date(eventoProximo.inicia_em)).replace(':', 'h')}</span>
                   <b>{eventoProximo.titulo}</b>
                   {eventoProximo.descricao && <span>{eventoProximo.descricao.split('—')[0].trim()}</span>}
-                  <a className="btn btn-primario" href="/agenda">Reservar lugar</a>
+                  <a className="btn btn-primario" href="/ao-vivo">Reservar lugar</a>
                 </div>
               )}
 

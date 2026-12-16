@@ -101,11 +101,14 @@ export async function textoDoGrupo(ev: EventoGrupo, momento: MomentoGrupo): Prom
   // Live de tira-dúvidas: o convite e o "é hoje" chamam para mandar a dúvida
   // antes, com anexo, pelo formulário da página.
   const duvida = ev.recebe_duvidas
-    ? `❓ *Tem uma dúvida?* Mande antes, com documento ou print se precisar, e eu respondo ao vivo: ${link}#duvida`
+    ? `❓ *Tem uma dúvida ou um caso para analisar?* Mande antes pelo botão na página da aula, com documento ou print se precisar, e eu respondo ao vivo: ${link}#duvida`
     : null
   // A primeira linha diz o que a mensagem É: sem ela, o gancho chegava solto
   // no grupo e ninguém sabia que era um convite (o dono, 19/10/2026).
-  const convite = ev.recebe_duvidas || ev.tipo === 'plantao'
+  // Desde 16/12/2026 a aula ao vivo também nasce recebendo dúvidas, então
+  // "plantão" sai do TIPO, não de `recebe_duvidas`.
+  const ehPlantao = ev.tipo === 'plantao'
+  const convite = ehPlantao
     ? '🎥 *Convite: plantão de tira-dúvidas ao vivo na Peritos Academy*'
     : '🎥 *Convite: aula ao vivo na Peritos Academy*'
   if (momento === 'anuncio') {
@@ -114,13 +117,13 @@ export async function textoDoGrupo(ev: EventoGrupo, momento: MomentoGrupo): Prom
       `*${gancho ?? ev.titulo}*`,
       t?.anuncio ?? `Live nova: ${ev.titulo}.`,
       `📅 *${dia}, às ${hora}*, ao vivo na Peritos Academy.`,
-      `Reserve o seu lugar: ${link}`,
+      `Entre e garanta o seu lugar: ${link}`,
       duvida,
     ].filter(Boolean).join('\n\n')
   }
   if (momento === 'hoje') {
     return [
-      `🎥 *Hoje tem ${ev.recebe_duvidas || ev.tipo === 'plantao' ? 'plantão de tira-dúvidas' : 'aula'} ao vivo, às ${hora}*`,
+      `🎥 *Hoje tem ${ehPlantao ? 'plantão de tira-dúvidas' : 'aula'} ao vivo, às ${hora}*`,
       `*${gancho ?? ev.titulo}*`,
       t?.hoje ?? 'É hoje. Separe o horário e traga a sua dúvida.',
       `Entre por aqui: ${link}`,

@@ -348,7 +348,7 @@ export default function HomeContent({ dados, nav, plano, progressoRota, textosRo
                     <span className="foto" aria-hidden="true">{d.eventoLive.apresentadorIniciais}</span>
                     <span className="quem"><b>{d.eventoLive.apresentador}</b>{d.eventoLive.horaRotulo}</span>
                   </div>
-                  <a className="btn btn-primario" href="/agenda">Reservar lugar</a>
+                  <a className="btn btn-primario" href="/ao-vivo">Reservar lugar</a>
                 </div>
               </article>
             )}
