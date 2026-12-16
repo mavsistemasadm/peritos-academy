@@ -462,6 +462,11 @@ export default function EventoPublicoContent({ ev }: { ev: EventoPublico }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  // Quem conduz vê o painel no lugar do formulário. Este interruptor mostra
+  // o formulário como o aluno vê (pedido do dono, 16/12/2026: "não aparece
+  // pra mim"). Enviar daqui grava uma dúvida de verdade, no nome dele.
+  const [verComoAluno, setVerComoAluno] = useState(false)
+
   const vivo = ev.estado === 'ao_vivo'
   // O player só entra quando há o que tocar. Antes da hora, o que a página
   // precisa mostrar é a contagem e o convite — não um quadro preto.
@@ -758,7 +763,14 @@ export default function EventoPublicoContent({ ev }: { ev: EventoPublico }) {
           {/* Quem conduz não manda dúvida: lê, abre os anexos e dá baixa aqui
               mesmo, sem ir ao /admin (pedido do dono, 18/10/2026). */}
           {ev.liveDeDuvidas && ev.ehDaCasa && <PainelDuvidasDaLive eventoId={ev.id} />}
-          {ev.recebeDuvidas && !ev.ehDaCasa && (
+          {ev.recebeDuvidas && ev.ehDaCasa && (
+            <p className="ev-nota ev-ver-aluno">
+              <button type="button" className="btn btn-fantasma" onClick={() => setVerComoAluno(v => !v)}>
+                {verComoAluno ? 'Esconder o formulário do aluno' : 'Ver o formulário como o aluno vê'}
+              </button>
+            </p>
+          )}
+          {ev.recebeDuvidas && (!ev.ehDaCasa || verComoAluno) && (
             <EventoDuvidas eventoId={ev.id} logado={ev.logado} abertoAoPublico={ev.abertoAoPublico} urlLogin={urlLogin(ev.slug, false)} />
           )}
 

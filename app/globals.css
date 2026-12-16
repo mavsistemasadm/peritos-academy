@@ -7044,6 +7044,7 @@ body:has(.pagina-anamnese) .rodape-global{display:none}
 }
 .pagina-evento .ev-duvidas textarea::placeholder{color:#6C736D}
 .pagina-evento .ev-duvidas textarea:focus{border-color:rgba(32,217,166,.5)}
+.pagina-evento .ev-ver-aluno{text-align:center;margin:var(--s-3) 0}
 .pagina-evento .ev-duvidas-tipos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:var(--s-3)}
 @media(max-width:600px){.pagina-evento .ev-duvidas-tipos{grid-template-columns:1fr}}
 .pagina-evento .ev-duvidas-tipos button{
